@@ -390,19 +390,19 @@
 
   <!-- TENANT PORTAL (READ-ONLY VIEW FOR TENANTS) -->
   <div id="tenantPortal" class="hidden" style="min-height:100vh;">
-    <div style="position:sticky;top:0;z-index:40;background:rgba(255,255,255,0.92);backdrop-filter:blur(20px);border-bottom:1.5px solid #DBEAFE;padding:10px 16px;">
-      <div style="max-width:720px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;">
-        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-          <img id="tpAvatar" src="icons/logo-anita-godown.png" alt="Tenant" style="width:42px;height:42px;border-radius:12px;object-fit:cover;flex-shrink:0;border:1.5px solid #DBEAFE;">
-          <div style="min-width:0;">
-            <div id="tpHdrTitle" style="font-size:15px;font-weight:900;color:#0F172A;line-height:1.15;">ROOM — TENANT PORTAL</div>
-            <div id="tpHdrSub" style="font-size:11px;font-weight:700;color:#475569;"></div>
+    <div style="position:sticky;top:0;z-index:40;background:var(--card);backdrop-filter:blur(20px);border-bottom:1.5px solid var(--line);padding:10px 14px;">
+      <div style="max-width:720px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;">
+          <img id="tpAvatar" src="icons/logo-anita-godown.png" alt="Tenant" style="width:38px;height:38px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1.5px solid var(--line);">
+          <div style="min-width:0;overflow:hidden;">
+            <div id="tpHdrTitle" style="font-size:14px;font-weight:900;color:var(--ink);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ROOM — TENANT PORTAL</div>
+            <div id="tpHdrSub" style="font-size:10.5px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
           </div>
         </div>
-        <div style="display:flex;gap:6px;align-items:center;">
+        <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
           <button type="button" onclick="loadAll(true).then(() => renderTenantPortal())" class="ico-btn sky" title="Refresh"><i class="fa-solid fa-rotate"></i></button>
           <button type="button" onclick="toggleTheme()" class="ico-btn amb" title="Theme"><i class="fa-solid fa-moon"></i></button>
-          <button type="button" onclick="logoutTenant()" class="btn red sm"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+          <button type="button" onclick="logoutTenant()" class="btn red sm" style="padding:7px 10px;white-space:nowrap;"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
         </div>
       </div>
     </div>
@@ -435,7 +435,7 @@
         <button type="button" onclick="openRoomModal()" class="btn pri sm"><i class="fa-solid fa-plus"></i> Add Room</button>
         <button type="button" onclick="loadAll(true)" title="Sync Supabase" class="ico-btn sky"><i id="syncIcon" class="fa-solid fa-rotate"></i></button>
         <button type="button" onclick="toggleTheme()" title="Light / Dark Theme" class="ico-btn amb"><i id="themeIcon" class="fa-solid fa-moon"></i></button>
-        <button type="button" onclick="lockApp()" title="Lock Software" class="ico-btn rose"><i class="fa-solid fa-lock"></i></button>
+        <button type="button" onclick="lockApp()" title="Logout / Lock Software" class="btn red sm" style="white-space:nowrap;"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
       </div>
     </div>
   </header>
