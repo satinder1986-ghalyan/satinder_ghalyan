@@ -10,7 +10,7 @@ Yeh **100% separate software package** hai — apne **alag Supabase project** au
 
 ## Step 2: Nayi GitHub Repository Setup
 1. GitHub par ek **New Repository** banayein (e.g. `anita-godown-rent`).
-2. Is `anita-godown-rent` folder ke **andar ki saari files** (`index.html`, `config.js`, `date-dmy.js`, `caps-input.js`, `sarv-qr.js`, `no-login.js`, `manifest.webmanifest`, `sw.js`, `icons/`, `sql/`, `README.md`) us nayi GitHub repo ke root me upload/push karein.
+2. Is `anita-godown-rent` folder ke **andar ki saari files** (`index.html`, `config.js`, `date-dmy.js`, `caps-input.js`, `sarv-qr.js`, `no-login.js`, `manifest.json`, `manifest.webmanifest`, `sw.js`, `icons/`, `sql/`, `README.md`) us nayi GitHub repo ke root me upload/push karein.
 3. Repo ke **Settings -> Pages** me jayein -> Branch `main` / `/ (root)` select karke **Save** karein.
 4. Aapka alag Room Rent software live URL par chalne lagega!
 

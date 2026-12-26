@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anita-rent-pwa-v1';
+const CACHE_NAME = 'anita-rent-pwa-v9';
 
 const APP_SHELL = [
   './',
@@ -8,16 +8,15 @@ const APP_SHELL = [
   './date-dmy.js',
   './caps-input.js?v=20261202a',
   './sarv-qr.js?v=20261123a',
-  './manifest.webmanifest',
+  './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-192.png',
   './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png'
-];
-
-const CDN_ASSETS = [
-  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'
+  './icons/apple-touch-icon.png',
+  './icons/logo-anita-godown.png',
+  './icons/screenshot-mobile.png',
+  './icons/screenshot-wide.png'
 ];
 
 self.addEventListener('install', event => {
@@ -26,13 +25,6 @@ self.addEventListener('install', event => {
       await Promise.allSettled(
         APP_SHELL.map(url =>
           fetch(url, { cache: 'reload' }).then(res => {
-            if (res && res.ok) return cache.put(url, res);
-          })
-        )
-      );
-      await Promise.allSettled(
-        CDN_ASSETS.map(url =>
-          fetch(url, { mode: 'cors' }).then(res => {
             if (res && res.ok) return cache.put(url, res);
           })
         )
@@ -61,16 +53,16 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(req.url);
 
-  // Never intercept or cache Supabase API traffic or local WhatsApp server calls
+  // Never intercept Supabase API calls or local WhatsApp bridge
   if (
     url.hostname.endsWith('supabase.co') ||
     url.pathname.includes('/rest/v1/') ||
-    url.hostname === '127.0.0.1' && url.port === '3080'
+    (url.hostname === '127.0.0.1' && url.port === '3080')
   ) {
     return;
   }
 
-  // Font Awesome / CDN assets: cache-first with network fallback
+  // Font Awesome CDN: cache-first
   if (url.origin !== self.location.origin) {
     if (url.hostname === 'cdnjs.cloudflare.com') {
       event.respondWith(
@@ -82,14 +74,14 @@ self.addEventListener('fetch', event => {
               caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
             }
             return res;
-          });
+          }).catch(() => cached || new Response('', { status: 503 }));
         })
       );
     }
     return;
   }
 
-  // Navigation requests: network-first, fallback to cached index.html
+  // Navigations: network-first, fallback to cached index.html
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
@@ -100,14 +92,12 @@ self.addEventListener('fetch', event => {
           }
           return res;
         })
-        .catch(() =>
-          caches.match('./index.html').then(r => r || caches.match('./'))
-        )
+        .catch(() => caches.match('./index.html').then(r => r || caches.match('./')))
     );
     return;
   }
 
-  // Same-origin app shell assets: network-first, fallback to cache
+  // Same-origin assets: network-first, fallback to cache
   event.respondWith(
     fetch(req)
       .then(res => {
@@ -117,6 +107,6 @@ self.addEventListener('fetch', event => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(() => caches.match(req).then(r => r || new Response('', { status: 503 })))
   );
 });

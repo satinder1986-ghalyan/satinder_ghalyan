@@ -459,3 +459,6 @@ grant execute on function public.rent_bill_save(text, jsonb) to anon, authentica
 grant execute on function public.rent_bill_delete(text, uuid) to anon, authenticated;
 grant execute on function public.rent_expense_save(text, jsonb) to anon, authenticated;
 grant execute on function public.rent_expense_delete(text, uuid) to anon, authenticated;
+
+-- Optional: Server-side Tenant Portal login & payment proof RPCs
+-- (Also available standalone in sql/TENANT_SECURITY_RPC.sql)
