@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anita-rent-pwa-v10';
+const CACHE_NAME = 'anita-rent-pwa-v11';
 
 const APP_SHELL = [
   './',
@@ -8,15 +8,15 @@ const APP_SHELL = [
   './date-dmy.js',
   './caps-input.js?v=20261202a',
   './sarv-qr.js?v=20261123a',
-  './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-192.png',
-  './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png',
-  './icons/logo-anita-godown.png',
-  './icons/screenshot-mobile.png',
-  './icons/screenshot-wide.png'
+  './manifest.json?v=anita2',
+  './icons/icon-192.png?v=anita2',
+  './icons/icon-512.png?v=anita2',
+  './icons/icon-maskable-192.png?v=anita2',
+  './icons/icon-maskable-512.png?v=anita2',
+  './icons/apple-touch-icon.png?v=anita2',
+  './icons/logo-anita-godown.png?v=anita2',
+  './icons/screenshot-mobile.png?v=anita2',
+  './icons/screenshot-wide.png?v=anita2'
 ];
 
 self.addEventListener('install', event => {
@@ -53,7 +53,6 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(req.url);
 
-  // Never intercept Supabase API calls or local WhatsApp bridge
   if (
     url.hostname.endsWith('supabase.co') ||
     url.pathname.includes('/rest/v1/') ||
@@ -62,7 +61,6 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Font Awesome CDN: cache-first
   if (url.origin !== self.location.origin) {
     if (url.hostname === 'cdnjs.cloudflare.com') {
       event.respondWith(
@@ -81,7 +79,6 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Navigations: network-first, fallback to cached index.html
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
@@ -97,7 +94,6 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Same-origin assets: network-first, fallback to cache
   event.respondWith(
     fetch(req)
       .then(res => {
