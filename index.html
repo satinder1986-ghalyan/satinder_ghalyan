@@ -275,6 +275,7 @@
     .dock-btn[data-tab="overview"] i { color: #007AFF; }
     .dock-btn[data-tab="rooms"] i { color: #4F46E5; }
     .dock-btn[data-tab="billing"] i { color: #16A34A; }
+    .dock-btn[data-tab="ledger"] i { color: #0891B2; }
     .dock-btn[data-tab="expenses"] i { color: #D97706; }
     .dock-btn[data-tab="meter"] i { color: #EA580C; }
     .dock-btn[data-tab="settings"] i { color: #6D28D9; }
@@ -333,7 +334,7 @@
     }
 
     @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 540px) { .g2, .g3 { grid-template-columns: 1fr; } .dock-btn { padding: 6px 9px; } }
+    @media (max-width: 540px) { .g2, .g3 { grid-template-columns: 1fr; } .dock-btn { padding: 5px 6px; } .dock-btn span { font-size: 9px; } .dock-btn i { font-size: 14px; } }
   </style>
 </head>
 <body class="locked">
@@ -433,6 +434,7 @@
         <input type="search" id="searchBox" placeholder="Search room, tenant, phone..." oninput="renderActiveTab()" class="fx" style="width:210px;padding:7px 11px;">
         <button type="button" id="pwaInstallBtn" onclick="installPwa()" title="Download & Install App" class="btn pri sm hidden"><i class="fa-solid fa-download"></i> Download App</button>
         <button type="button" onclick="openRoomModal()" class="btn pri sm"><i class="fa-solid fa-plus"></i> Add Room</button>
+        <button type="button" onclick="switchTab('ledger')" class="btn sm" style="white-space:nowrap;border-color:#0891B2;color:#0891B2;"><i class="fa-solid fa-book-open"></i> Ledger</button>
         <button type="button" onclick="loadAll(true)" title="Sync Supabase" class="ico-btn sky"><i id="syncIcon" class="fa-solid fa-rotate"></i></button>
         <button type="button" onclick="toggleTheme()" title="Light / Dark Theme" class="ico-btn amb"><i id="themeIcon" class="fa-solid fa-moon"></i></button>
         <button type="button" onclick="lockApp()" title="Logout / Lock Software" class="btn red sm" style="white-space:nowrap;"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
@@ -463,6 +465,7 @@
           <button type="button" onclick="openExpenseModal()" class="btn amb sm"><i class="fa-solid fa-receipt"></i> + Expense</button>
           <button type="button" onclick="shareOwnerMonthlySummary()" class="btn grn sm"><i class="fa-brands fa-whatsapp"></i> Monthly Summary</button>
           <button type="button" onclick="openFyReportModal()" class="btn sm"><i class="fa-solid fa-chart-column"></i> FY Report</button>
+          <button type="button" onclick="switchTab('ledger')" class="btn sm" style="background:#0891B2;border-color:#0891B2;color:#fff;"><i class="fa-solid fa-book-open"></i> Ledger / Khata</button>
         </div>
       </div>
 
@@ -610,6 +613,40 @@
       </div>
     </section>
 
+    <!-- TAB 5: LEDGER / KHATA PASSBOOK -->
+    <section id="tab-ledger" class="hidden anim-tab">
+      <div class="card" style="margin-bottom:12px;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <div>
+            <strong style="font-size:15px;"><i class="fa-solid fa-book-open" style="color:#0891B2;"></i> Tenant Ledger / Khata Passbook</strong>
+            <div style="font-size:11.5px;color:var(--mut);font-weight:600;margin-top:2px;">Kab kitna Bijli bill, kab kitna Rent bill, aur kab kitne paise jama hue — bilkul saaf hisaab!</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" onclick="downloadLedgerPdf()" class="btn pri sm"><i class="fa-solid fa-file-pdf"></i> Ledger PDF</button>
+            <button type="button" onclick="exportLedgerCsv()" class="btn sm"><i class="fa-solid fa-file-csv"></i> CSV / Excel</button>
+            <button type="button" onclick="shareLedgerWhatsApp()" class="btn grn sm"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+          </div>
+        </div>
+        <div class="g3" style="align-items:end;">
+          <div>
+            <label class="fl" for="ldSearch">Search Room No / Tenant Name</label>
+            <input id="ldSearch" type="search" oninput="onLedgerSearchInput()" class="fx font-bold" placeholder="e.g. 102 or PINTU">
+          </div>
+          <div>
+            <label class="fl" for="ldRoomSelect">Select Room / Tenant</label>
+            <select id="ldRoomSelect" onchange="STATE.ledgerRoomId=this.value;renderLedger()" class="fx font-bold"></select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <div><label class="fl" for="ldFrom">From Date</label><input id="ldFrom" type="date" onchange="renderLedger()" class="fx"></div>
+            <div><label class="fl" for="ldTo">To Date</label><input id="ldTo" type="date" onchange="renderLedger()" class="fx"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ldKpis" class="kpi-grid" style="margin-bottom:12px;"></div>
+      <div id="ldView"></div>
+    </section>
+
     <!-- TAB 6: SETTINGS -->
     <section id="tab-settings" class="hidden anim-tab">
       <div class="card" style="max-width:740px;margin:0 auto;display:flex;flex-direction:column;gap:12px;">
@@ -661,6 +698,7 @@
     <button type="button" class="dock-btn active" data-tab="overview" onclick="switchTab('overview')"><i class="fa-solid fa-chart-pie"></i><span>Overview</span></button>
     <button type="button" class="dock-btn" data-tab="rooms" onclick="switchTab('rooms')"><i class="fa-solid fa-door-open"></i><span>Rooms</span></button>
     <button type="button" class="dock-btn" data-tab="billing" onclick="switchTab('billing')"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing</span></button>
+    <button type="button" class="dock-btn" data-tab="ledger" onclick="switchTab('ledger')"><i class="fa-solid fa-book-open"></i><span>Ledger</span></button>
     <button type="button" class="dock-btn" data-tab="expenses" onclick="switchTab('expenses')"><i class="fa-solid fa-wallet"></i><span>Expenses</span></button>
     <button type="button" class="dock-btn" data-tab="meter" onclick="switchTab('meter')"><i class="fa-solid fa-bolt"></i><span>Main Meter</span></button>
     <button type="button" class="dock-btn" data-tab="settings" onclick="switchTab('settings')"><i class="fa-solid fa-gear"></i><span>Settings</span></button>
@@ -1058,6 +1096,79 @@
     </div>
   </div>
 
+  <!-- MODAL 9: SUBMIT PREVIOUS PAYMENT (FOR PENDING BIJLI & RENT) -->
+  <div id="prevPayModal" class="modal hidden">
+    <div class="sheet wide">
+      <div class="sheet-hdr">
+        <h3 id="ppTitle">SUBMIT PREVIOUS PAYMENT</h3>
+        <button type="button" onclick="closeModal('prevPayModal')" class="ico-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sheet-body">
+        <input type="hidden" id="ppRoomId">
+        <div class="g2" style="align-items:start;">
+          <div class="qr-box">
+            <strong style="font-size:12px;">SCAN TO PAY PREVIOUS DUE</strong>
+            <div id="ppQrBox"></div>
+            <div id="ppQrMeta" style="font-size:11px;font-weight:700;color:#475569;word-break:break-all;"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div id="ppTenantLine" style="font-size:12.5px;font-weight:800;"></div>
+
+            <!-- PREVIOUS ELECTRICITY -->
+            <div class="card" style="padding:10px 12px;background:var(--bg2);border-color:#FCD34D;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="font-size:12.5px;color:var(--amber);"><i class="fa-solid fa-bolt"></i> Previous Electricity Bill</strong>
+                <span id="ppElecPending" style="font-size:13px;font-weight:900;color:var(--red);">₹0</span>
+              </div>
+              <label class="fl" for="ppPayElec">Collect Electricity Amount (₹)</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input id="ppPayElec" type="number" min="0" step="1" oninput="onPrevPayInput()" class="fx font-bold" placeholder="0">
+                <button type="button" onclick="fillPrevPayFull('elec')" class="btn amb sm">Full</button>
+              </div>
+            </div>
+
+            <!-- PREVIOUS RENT -->
+            <div class="card" style="padding:10px 12px;background:var(--bg2);border-color:#93C5FD;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="font-size:12.5px;color:var(--blue);"><i class="fa-solid fa-house-chimney"></i> Previous Room Rent</strong>
+                <span id="ppRentPending" style="font-size:13px;font-weight:900;color:var(--red);">₹0</span>
+              </div>
+              <label class="fl" for="ppPayRent">Collect Room Rent Amount (₹)</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input id="ppPayRent" type="number" min="0" step="1" oninput="onPrevPayInput()" class="fx font-bold" placeholder="0">
+                <button type="button" onclick="fillPrevPayFull('rent')" class="btn pri sm">Full</button>
+              </div>
+            </div>
+
+            <div class="card" style="padding:9px 12px;background:var(--card2);font-size:12px;">
+              <div style="display:flex;justify-content:space-between;font-weight:900;font-size:13.5px;"><span>Collecting Now</span><span id="ppNowTotal" style="color:var(--green);">₹0</span></div>
+              <div id="ppAfterLine" style="font-size:11px;color:var(--mut);font-weight:700;margin-top:2px;"></div>
+            </div>
+
+            <div class="g2">
+              <div><label class="fl" for="ppDate">Payment Date (Calendar) <i>*</i></label><input id="ppDate" type="date" class="fx font-bold"></div>
+              <div>
+                <label class="fl" for="ppMode">Payment Mode</label>
+                <select id="ppMode" class="fx"><option value="CASH">CASH</option><option value="UPI">UPI / QR</option><option value="BANK">BANK</option></select>
+              </div>
+            </div>
+            <div><label class="fl" for="ppNote">Remark / Receipt Ref</label><input id="ppNote" class="fx" placeholder="Optional note..."></div>
+            <p id="ppErr" class="fe"></p>
+            <button type="button" id="ppSaveBtn" onclick="savePrevPayment()" class="btn grn"><i class="fa-solid fa-circle-check"></i> Save Previous Payment</button>
+          </div>
+        </div>
+        <div>
+          <strong style="font-size:12px;">Previous Payments History (This Room)</strong>
+          <div id="ppHistory" style="margin-top:6px;display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+      <div class="sheet-ftr">
+        <button type="button" onclick="sharePrevPayWhatsApp()" class="btn grn"><i class="fa-brands fa-whatsapp"></i> Share Receipt</button>
+        <button type="button" onclick="closeModal('prevPayModal')" class="btn">Close</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script>
@@ -1109,6 +1220,7 @@
       tenantServerMode: false,
       tenantMonth: curYm(),
       proofShot: null,
+      ledgerRoomId: '',
       loginRole: 'owner'
     };
 
@@ -1489,6 +1601,11 @@
       }
 
       const myBills = STATE.bills.filter(x => x.roomId === r.id).sort((a, b) => b.billMonth.localeCompare(a.billMonth));
+      const myLedgerBtn = `<div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div><strong style="font-size:13px;"><i class="fa-solid fa-book-open" style="color:var(--blue);"></i> My Full Khata / Ledger</strong><div style="font-size:11px;color:var(--mut);font-weight:600;">Kab kitna bill bana aur kab kitna jama hua</div></div>
+        <button type="button" onclick="downloadLedgerPdf('${esc(r.id)}')" class="btn pri sm"><i class="fa-solid fa-file-pdf"></i> Ledger PDF</button>
+      </div>`;
+      box.innerHTML += myLedgerBtn;
       if (myBills.length) {
         box.innerHTML += `<div class="card"><strong style="font-size:13px;">All Months Bills</strong><div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
           ${myBills.map(mb => {
@@ -1583,7 +1700,7 @@
     /* ── TABS & MONTH CONTROLS ─────────────────────────────────────────── */
     function switchTab(id) {
       STATE.activeTab = id;
-      ['overview','rooms','billing','expenses','meter','settings'].forEach(t => {
+      ['overview','rooms','billing','ledger','expenses','meter','settings'].forEach(t => {
         $('tab-' + t).classList.toggle('hidden', t !== id);
         const b = document.querySelector(`.dock-btn[data-tab="${t}"]`);
         if (b) b.classList.toggle('active', t === id);
@@ -1722,16 +1839,56 @@
       return Math.round(getTenantExpenseCredits(roomId, ym).reduce((t, c) => t + num(c.amount), 0) * 100) / 100;
     }
 
+    function getPrevPayments(roomId) {
+      const list = (STATE.settings && STATE.settings.extra && Array.isArray(STATE.settings.extra.prevPayments))
+        ? STATE.settings.extra.prevPayments : [];
+      const filtered = roomId ? list.filter(p => p.roomId === roomId) : list;
+      return filtered.slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    }
+    async function savePrevPaymentsList(list) {
+      const extra = Object.assign({}, STATE.settings.extra || {}, { prevPayments: list });
+      const next = Object.assign({}, STATE.settings, { extra });
+      if (!STATE.nomig && !STATE.offline) await rpc('rent_settings_save', { p_row: next });
+      STATE.settings = next;
+      saveOfflineSnapshot();
+    }
+
     function calcRoomPendingSplit(roomId, beforeYm) {
       const ob = getOpeningBalance(roomId);
       let prevRent = ob.rent, prevElec = ob.elec;
+      const ppList = getPrevPayments(roomId);
+      let ppRemRent = Math.round(ppList.reduce((t, p) => t + Math.max(0, num(p.rentAmount)), 0) * 100) / 100;
+      let ppRemElec = Math.round(ppList.reduce((t, p) => t + Math.max(0, num(p.elecAmount)), 0) * 100) / 100;
+
+      // Apply previous payments to Opening Balance first
+      const rUse0 = Math.min(prevRent, ppRemRent);
+      prevRent = Math.round((prevRent - rUse0) * 100) / 100;
+      ppRemRent = Math.round((ppRemRent - rUse0) * 100) / 100;
+
+      const eUse0 = Math.min(prevElec, ppRemElec);
+      prevElec = Math.round((prevElec - eUse0) * 100) / 100;
+      ppRemElec = Math.round((ppRemElec - eUse0) * 100) / 100;
+
       const older = STATE.bills
         .filter(x => x.roomId === roomId && x.billMonth < beforeYm)
         .sort((a, b) => a.billMonth.localeCompare(b.billMonth));
       for (const b of older) {
         const expCredit = sumTenantExpenseCredits(roomId, b.billMonth);
-        const totalRent = Math.max(0, Math.round((prevRent + billRentChargesThisMonth(b) - expCredit) * 100) / 100);
-        const totalElec = Math.round((prevElec + num(b.elecAmount)) * 100) / 100;
+        let totalRent = Math.max(0, Math.round((prevRent + billRentChargesThisMonth(b) - expCredit) * 100) / 100);
+        let totalElec = Math.round((prevElec + num(b.elecAmount)) * 100) / 100;
+
+        // Apply any overflow previous payments FIFO to older bills
+        if (ppRemRent > 0) {
+          const rUse = Math.min(totalRent, ppRemRent);
+          totalRent = Math.round((totalRent - rUse) * 100) / 100;
+          ppRemRent = Math.round((ppRemRent - rUse) * 100) / 100;
+        }
+        if (ppRemElec > 0) {
+          const eUse = Math.min(totalElec, ppRemElec);
+          totalElec = Math.round((totalElec - eUse) * 100) / 100;
+          ppRemElec = Math.round((ppRemElec - eUse) * 100) / 100;
+        }
+
         const paid = sumBillPaidSplit(b, totalRent, totalElec);
         prevRent = Math.max(0, Math.round((totalRent - paid.paidRent) * 100) / 100);
         prevElec = Math.max(0, Math.round((totalElec - paid.paidElec) * 100) / 100);
@@ -1865,6 +2022,7 @@
       if (STATE.activeTab === 'overview') renderOverview();
       else if (STATE.activeTab === 'rooms') renderRooms();
       else if (STATE.activeTab === 'billing') renderBilling();
+      else if (STATE.activeTab === 'ledger') renderLedger();
       else if (STATE.activeTab === 'expenses') renderExpenses();
       else if (STATE.activeTab === 'meter') renderMainMeter();
       else if (STATE.activeTab === 'settings') loadSettingsForm();
@@ -1875,7 +2033,8 @@
       const bills = STATE.bills.filter(b => b.billMonth === ym);
       const exps = STATE.expenses.filter(e => String(e.expDate || '').slice(0, 7) === ym);
       const billed = bills.reduce((t, b) => t + billSplitBreakdown(b).totalDue, 0);
-      const collected = bills.reduce((t, b) => t + billSplitBreakdown(b).paidTotal, 0);
+      const prevPaidMonth = Math.round(getPrevPayments(null).filter(p => String(p.date || '').slice(0, 7) === ym).reduce((t, p) => t + num(p.amount), 0) * 100) / 100;
+      const collected = Math.round((bills.reduce((t, b) => t + billSplitBreakdown(b).paidTotal, 0) + prevPaidMonth) * 100) / 100;
       const billPending = bills.reduce((t, b) => t + billSplitBreakdown(b).balTotal, 0);
       const unbilledPrevList = STATE.rooms
         .filter(r => r.occupied && !bills.some(b => b.roomId === r.id))
@@ -1928,7 +2087,9 @@
           </div>
           <div class="room-acts">
             ${r.occupied ? `<button type="button" onclick="openBillModal('${r.id}')" class="btn sm"><i class="fa-solid fa-gauge-high"></i> Meter / Bill</button>` : ''}
+            ${r.occupied && (sp ? sp.prevTotal > 0 : pSplit.totalPrev > 0) ? `<button type="button" onclick="openPrevPayModal('${r.id}')" class="btn grn sm"><i class="fa-solid fa-indian-rupee-sign"></i> Prev Pay</button>` : ''}
             ${b ? `<button type="button" onclick="openCollectModal('${b.id}')" class="btn pri sm"><i class="fa-solid fa-qrcode"></i> Collect / QR</button>` : ''}
+            ${r.occupied ? `<button type="button" onclick="openLedgerForRoom('${r.id}')" class="btn sm" title="Open Ledger"><i class="fa-solid fa-book-open"></i></button>` : ''}
             <button type="button" onclick="openRoomModal('${r.id}')" class="btn sm"><i class="fa-solid fa-pen"></i></button>
           </div>
         </div>`;
@@ -1988,45 +2149,32 @@
           </div>
           <div class="room-acts">
             <button type="button" onclick="openRoomModal('${r.id}')" class="btn sm"><i class="fa-solid fa-pen"></i> Edit</button>
+            ${r.occupied ? `<button type="button" onclick="openLedgerForRoom('${r.id}')" class="btn sm"><i class="fa-solid fa-book-open"></i> Ledger</button>` : ''}
             ${r.occupied ? `<button type="button" onclick="openBillModal('${r.id}')" class="btn pri sm"><i class="fa-solid fa-file-invoice"></i> Make Bill</button>` : ''}
           </div>
         </div>`;
       }).join('') || `<div class="card" style="grid-column:1/-1;text-align:center;padding:28px;color:var(--mut);font-weight:700;">No rooms match this filter.</div>`;
     }
 
-    /* ── BILLING TAB ───────────────────────────────────────────────────── */
+    /* ── BILLING TAB (SHOWS ALL OCCUPIED ROOMS + PREV PAYMENT) ─────────── */
     function renderBilling() {
       const ym = STATE.activeMonth, q = ($('searchBox').value || '').toLowerCase();
       const filters = [
-        { k:'ALL', l:'All' }, { k:'DUE', l:'Due / Partial' }, { k:'OVERDUE', l:'Overdue' }, { k:'PAID', l:'Paid' }
+        { k:'ALL', l:'All Rooms' }, { k:'DUE', l:'Due / Pending' }, { k:'UNBILLED', l:'Unbilled' }, { k:'OVERDUE', l:'Overdue' }, { k:'PAID', l:'Paid' }
       ];
       $('billPills').innerHTML = filters.map(f => `<button type="button" onclick="STATE.billFilter='${f.k}';renderBilling()" class="pill ${STATE.billFilter===f.k?'active':''}">${f.l}</button>`).join('');
 
-      const list = STATE.bills.filter(b => b.billMonth === ym).filter(b => {
-        if (STATE.billFilter === 'DUE' && b.status === 'PAID') return false;
-        if (STATE.billFilter === 'OVERDUE' && !isBillOverdue(b)) return false;
-        if (STATE.billFilter === 'PAID' && b.status !== 'PAID') return false;
-        if (q && ![b.roomNo, b.tenantName, b.tenantPhone].join(' ').toLowerCase().includes(q)) return false;
-        return true;
-      });
-
+      const occRooms = STATE.rooms.filter(r => r.occupied);
       const pendingBox = $('billingPendingBox');
-      const unbilledRooms = STATE.rooms.filter(r => r.occupied && !STATE.bills.some(b => b.roomId === r.id && b.billMonth === ym));
+      const unbilledRooms = occRooms.filter(r => !STATE.bills.some(b => b.roomId === r.id && b.billMonth === ym));
       if (pendingBox) {
         if (unbilledRooms.length) {
           pendingBox.className = 'card';
           pendingBox.style.cssText = 'margin-bottom:12px;border-color:#FCD34D;background:var(--card);';
           pendingBox.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-              <strong style="font-size:13px;color:var(--amber);"><i class="fa-solid fa-gauge-high"></i> Meter Reading Pending / Unbilled (${unbilledRooms.length} Room${unbilledRooms.length>1?'s':''})</strong>
-              <span style="font-size:11px;color:var(--mut);font-weight:700;">Bina reading &amp; reading date ke rent generate nahi hoga</span>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;">
-              ${unbilledRooms.map(r => {
-                const ready = hasMeterReadingForMonth(r.id, ym);
-                const me = getMeterEntry(r.id, ym);
-                return `<button type="button" onclick="openBillModal('${r.id}','${ym}')" class="btn sm ${ready ? 'pri' : 'amb'}"><i class="fa-solid ${ready ? 'fa-check-circle' : 'fa-bolt'}"></i> Room ${esc(r.roomNo)} — ${ready ? `Read ${num(me.reading)} (${esc(dmy(me.readingDate))})` : 'Enter Reading &amp; Date'}</button>`;
-              }).join('')}
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <strong style="font-size:12.5px;color:var(--amber);"><i class="fa-solid fa-gauge-high"></i> ${unbilledRooms.length} Room${unbilledRooms.length>1?'s':''} ka ${esc(ym)} bill abhi generate nahi hua hai</strong>
+              <span style="font-size:11px;color:var(--mut);font-weight:700;">Purana payment seedha room card ke "Submit Previous Payment" button se jama karein</span>
             </div>`;
         } else {
           pendingBox.className = 'hidden';
@@ -2034,42 +2182,86 @@
         }
       }
 
-      $('billsGrid').innerHTML = list.map(b => {
-        const sp = billSplitBreakdown(b);
-        const bal = sp.balTotal;
-        const mEntry = getMeterEntry(b.roomId, b.billMonth);
-        const badge = sp.balTotal <= 0 ? `<span class="badge b-paid">Paid</span>` : isBillOverdue(b) ? `<span class="badge b-over">Overdue</span>` : sp.paidTotal > 0 ? `<span class="badge b-part">Partial</span>` : `<span class="badge b-due">Due</span>`;
-        return `<div class="room-card">
-          <div class="room-top"><span class="room-no">ROOM ${esc(b.roomNo)} · ${esc(b.billMonth)}</span>${badge}</div>
-          <div class="room-body">
-            <div><strong>${esc(b.tenantName || 'TENANT')}</strong>${b.tenantPhone ? ' · ' + esc(b.tenantPhone) : ''}</div>
-            <div class="meta-row">
-              <span class="chip">Rent (${b.occupiedDays}/${b.totalDays}d): ${money(b.baseRentDue)}</span>
-              <span class="chip">Bijli (${num(b.unitsUsed)}u): ${money(b.elecAmount)}</span>
-              ${mEntry && mEntry.readingDate ? `<span class="chip">Read: ${esc(dmy(mEntry.readingDate))}</span>` : ''}
-              ${num(b.waterCharge)+num(b.maintCharge)+num(b.wifiCharge)+num(b.otherCharge) > 0 ? `<span class="chip">Extras: ${money(num(b.waterCharge)+num(b.maintCharge)+num(b.wifiCharge)+num(b.otherCharge))}</span>` : ''}
-              ${num(b.lateFee) > 0 ? `<span class="chip" style="color:var(--red)">Late: ${money(b.lateFee)}</span>` : ''}
-              ${sp.prevElec > 0 ? `<span class="chip" style="color:var(--amber)">Prev Bijli: ${money(sp.prevElec)}</span>` : ''}
-              ${sp.prevRent > 0 ? `<span class="chip" style="color:var(--amber)">Prev Rent: ${money(sp.prevRent)}</span>` : ''}
-              ${sp.expCreditTotal > 0 ? `<span class="chip" style="color:var(--green)">Already Paid (Exp): -${money(sp.expCreditTotal)}</span>` : ''}
+      const cards = occRooms.map(r => {
+        const b = STATE.bills.find(x => x.roomId === r.id && x.billMonth === ym);
+        const hay = [r.roomNo, r.tenantName, r.tenantPhone, r.floor].join(' ').toLowerCase();
+        if (q && !hay.includes(q)) return '';
+
+        if (b) {
+          const sp = billSplitBreakdown(b);
+          const bal = sp.balTotal;
+          if (STATE.billFilter === 'DUE' && bal <= 0) return '';
+          if (STATE.billFilter === 'UNBILLED') return '';
+          if (STATE.billFilter === 'OVERDUE' && !isBillOverdue(b)) return '';
+          if (STATE.billFilter === 'PAID' && bal > 0) return '';
+          const mEntry = getMeterEntry(b.roomId, b.billMonth);
+          const badge = bal <= 0 ? `<span class="badge b-paid">Paid</span>` : isBillOverdue(b) ? `<span class="badge b-over">Overdue</span>` : sp.paidTotal > 0 ? `<span class="badge b-part">Partial</span>` : `<span class="badge b-due">Due</span>`;
+          return `<div class="room-card">
+            <div class="room-top"><span class="room-no">ROOM ${esc(b.roomNo)} · ${esc(b.billMonth)}</span>${badge}</div>
+            <div class="room-body">
+              <div><strong>${esc(b.tenantName || 'TENANT')}</strong>${b.tenantPhone ? ' · ' + esc(b.tenantPhone) : ''}</div>
+              <div class="meta-row">
+                <span class="chip">Rent (${b.occupiedDays}/${b.totalDays}d): ${money(b.baseRentDue)}</span>
+                <span class="chip">Bijli (${num(b.unitsUsed)}u): ${money(b.elecAmount)}</span>
+                ${mEntry && mEntry.readingDate ? `<span class="chip">Read: ${esc(dmy(mEntry.readingDate))}</span>` : ''}
+                ${num(b.waterCharge)+num(b.maintCharge)+num(b.wifiCharge)+num(b.otherCharge) > 0 ? `<span class="chip">Extras: ${money(num(b.waterCharge)+num(b.maintCharge)+num(b.wifiCharge)+num(b.otherCharge))}</span>` : ''}
+                ${num(b.lateFee) > 0 ? `<span class="chip" style="color:var(--red)">Late: ${money(b.lateFee)}</span>` : ''}
+                ${sp.prevElec > 0 ? `<span class="chip" style="color:var(--amber)">Prev Bijli: ${money(sp.prevElec)}</span>` : ''}
+                ${sp.prevRent > 0 ? `<span class="chip" style="color:var(--amber)">Prev Rent: ${money(sp.prevRent)}</span>` : ''}
+                ${sp.expCreditTotal > 0 ? `<span class="chip" style="color:var(--green)">Already Paid (Exp): -${money(sp.expCreditTotal)}</span>` : ''}
+              </div>
+              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--mut);font-weight:700;">
+                <span>Bijli Bal: <b style="color:${sp.balElec>0?'var(--amber)':'var(--green)'}">${money(sp.balElec)}</b></span>
+                <span>Rent Bal: <b style="color:${sp.balRent>0?'var(--blue)':'var(--green)'}">${money(sp.balRent)}</b></span>
+              </div>
+              <div style="display:flex;justify-content:space-between;padding-top:6px;border-top:1px dashed var(--line);font-weight:800;">
+                <span>Total: ${money(sp.totalDue)}</span>
+                <span>Paid: ${money(sp.paidTotal)}</span>
+                <span style="color:${bal>0?'var(--red)':'var(--green)'}">Bal: ${money(bal)}</span>
+              </div>
             </div>
-            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--mut);font-weight:700;">
-              <span>Bijli Bal: <b style="color:${sp.balElec>0?'var(--amber)':'var(--green)'}">${money(sp.balElec)}</b></span>
-              <span>Rent Bal: <b style="color:${sp.balRent>0?'var(--blue)':'var(--green)'}">${money(sp.balRent)}</b></span>
+            <div class="room-acts">
+              <button type="button" onclick="openCollectModal('${b.id}')" class="btn pri sm"><i class="fa-solid fa-qrcode"></i> Collect / Receipt / WA</button>
+              ${sp.prevTotal > 0 ? `<button type="button" onclick="openPrevPayModal('${b.roomId}')" class="btn grn sm"><i class="fa-solid fa-indian-rupee-sign"></i> Submit Previous Payment</button>` : ''}
+              <button type="button" onclick="openLedgerForRoom('${b.roomId}')" class="btn sm"><i class="fa-solid fa-book-open"></i> Ledger</button>
+              <button type="button" onclick="openBillModal('${b.roomId}','${b.billMonth}')" class="btn sm"><i class="fa-solid fa-pen"></i> Edit</button>
+              <button type="button" onclick="deleteBill('${b.id}')" class="btn red sm"><i class="fa-solid fa-trash"></i></button>
             </div>
-            <div style="display:flex;justify-content:space-between;padding-top:6px;border-top:1px dashed var(--line);font-weight:800;">
-              <span>Total: ${money(sp.totalDue)}</span>
-              <span>Paid: ${money(sp.paidTotal)}</span>
-              <span style="color:${bal>0?'var(--red)':'var(--green)'}">Bal: ${money(bal)}</span>
+          </div>`;
+        } else {
+          const pSplit = calcRoomPendingSplit(r.id, ym);
+          const expCred = sumTenantExpenseCredits(r.id, ym);
+          const netPrev = Math.max(0, Math.round((pSplit.totalPrev - expCred) * 100) / 100);
+          if (STATE.billFilter === 'DUE' && netPrev <= 0) return '';
+          if (STATE.billFilter === 'OVERDUE') return '';
+          if (STATE.billFilter === 'PAID') return '';
+          const ready = hasMeterReadingForMonth(r.id, ym);
+          const me = getMeterEntry(r.id, ym);
+          const ppPaid = Math.round(getPrevPayments(r.id).reduce((t, p) => t + num(p.amount), 0) * 100) / 100;
+          const badge = ready ? `<span class="badge b-paid">Reading Ready</span>` : `<span class="badge b-due">Reading Pending</span>`;
+          return `<div class="room-card" style="border-color:${pSplit.totalPrev > 0 ? '#FDBA74' : 'var(--line)'};">
+            <div class="room-top"><span class="room-no">ROOM ${esc(r.roomNo)} · ${esc(ym)}</span>${badge}</div>
+            <div class="room-body">
+              <div><strong>${esc(r.tenantName || 'TENANT')}</strong>${r.tenantPhone ? ' · ' + esc(r.tenantPhone) : ''}</div>
+              <div style="font-size:11.5px;color:var(--mut);font-weight:700;">Base Rent: ${money(r.baseRent)} · Opening Meter: ${num(r.currMeter)}${ready ? ` → ${num(me.reading)} (${esc(dmy(me.readingDate))})` : ''}</div>
+              <div class="card" style="padding:8px 10px;background:var(--bg2);font-size:12px;display:flex;flex-direction:column;gap:3px;">
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--mut);">Previous Electricity Due</span><b style="color:${pSplit.prevElec>0?'var(--red)':'var(--green)'};">${money(pSplit.prevElec)}</b></div>
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--mut);">Previous Room Rent Due</span><b style="color:${pSplit.prevRent>0?'var(--red)':'var(--green)'};">${money(pSplit.prevRent)}</b></div>
+                ${expCred > 0 ? `<div style="display:flex;justify-content:space-between;color:var(--green);"><span>Already Paid (Exp Credit)</span><b>- ${money(expCred)}</b></div>` : ''}
+                ${ppPaid > 0 ? `<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--green);"><span>Prev Payments Collected</span><b>${money(ppPaid)}</b></div>` : ''}
+                <div style="display:flex;justify-content:space-between;padding-top:4px;border-top:1px dashed var(--line);font-weight:900;"><span>Total Previous Due</span><span style="color:${netPrev>0?'var(--red)':'var(--green)'};">${money(netPrev)}</span></div>
+              </div>
             </div>
-          </div>
-          <div class="room-acts">
-            <button type="button" onclick="openCollectModal('${b.id}')" class="btn pri sm"><i class="fa-solid fa-qrcode"></i> Collect / Receipt / WA</button>
-            <button type="button" onclick="openBillModal('${b.roomId}','${b.billMonth}')" class="btn sm"><i class="fa-solid fa-pen"></i> Edit Meter</button>
-            <button type="button" onclick="deleteBill('${b.id}')" class="btn red sm"><i class="fa-solid fa-trash"></i></button>
-          </div>
-        </div>`;
-      }).join('') || `<div class="card" style="grid-column:1/-1;text-align:center;padding:28px;color:var(--mut);font-weight:700;">No bills for ${esc(ym)} yet. Click "Generate / Refresh Bills" above!</div>`;
+            <div class="room-acts">
+              ${pSplit.totalPrev > 0 ? `<button type="button" onclick="openPrevPayModal('${r.id}')" class="btn grn sm"><i class="fa-solid fa-indian-rupee-sign"></i> Submit Previous Payment</button>` : ''}
+              <button type="button" onclick="openBillModal('${r.id}','${ym}')" class="btn pri sm"><i class="fa-solid fa-bolt"></i> ${ready ? 'Generate Bill' : 'Enter Reading & Bill'}</button>
+              <button type="button" onclick="openLedgerForRoom('${r.id}')" class="btn sm"><i class="fa-solid fa-book-open"></i> Ledger</button>
+            </div>
+          </div>`;
+        }
+      }).filter(Boolean).join('');
+
+      $('billsGrid').innerHTML = cards || `<div class="card" style="grid-column:1/-1;text-align:center;padding:28px;color:var(--mut);font-weight:700;">No rooms match this filter.</div>`;
     }
 
     async function generateMonthBills() {
@@ -3398,6 +3590,460 @@
 
     function closeModal(id) { $(id).classList.add('hidden'); }
 
+    /* ── SUBMIT PREVIOUS PAYMENT (SPLIT BIJLI & RENT + CALENDAR DATE) ──── */
+    let _ppQrTimer = null;
+    async function renderPrevPayQr(amountNum) {
+      const qrBox = $('ppQrBox');
+      if (!qrBox) return;
+      qrBox.innerHTML = '';
+      const r = STATE.rooms.find(x => x.id === $('ppRoomId').value);
+      const upi = (STATE.settings.upiId || '').trim();
+      if (!upi) {
+        qrBox.innerHTML = `<span style="font-size:11px;color:#475569;">Add UPI ID in Settings for QR</span>`;
+        $('ppQrMeta').textContent = 'UPI ID not set';
+        return;
+      }
+      const pSplit = r ? calcRoomPendingSplit(r.id, STATE.activeMonth) : { totalPrev: 0 };
+      const amt = (amountNum > 0 ? amountNum : pSplit.totalPrev).toFixed(2);
+      const uri = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(STATE.settings.buildingName || 'ANITA GODOWN')}&am=${encodeURIComponent(amt)}&cu=INR&tn=${encodeURIComponent('Room ' + (r ? r.roomNo : '') + ' Prev Due')}`;
+      $('ppQrMeta').textContent = `${upi} · ${money(amt)}`;
+      if (window.SarvQR && await SarvQR.ready()) SarvQR.draw(qrBox, uri, 155);
+      else qrBox.innerHTML = `<span style="font-size:11px;color:#475569;">${esc(upi)}</span>`;
+    }
+    function openPrevPayModal(roomId) {
+      const r = STATE.rooms.find(x => x.id === roomId);
+      if (!r) return;
+      const pSplit = calcRoomPendingSplit(r.id, STATE.activeMonth);
+      $('ppRoomId').value = r.id;
+      $('ppTitle').textContent = `PREVIOUS PAYMENT — ROOM ${r.roomNo}`;
+      $('ppTenantLine').innerHTML = `${esc(r.tenantName || 'TENANT')}${r.tenantPhone ? ' · <span style="color:var(--blue);">' + esc(r.tenantPhone) + '</span>' : ''}`;
+      $('ppElecPending').textContent = money(pSplit.prevElec);
+      $('ppRentPending').textContent = money(pSplit.prevRent);
+      $('ppPayElec').value = pSplit.prevElec > 0 ? Math.round(pSplit.prevElec) : 0;
+      $('ppPayRent').value = pSplit.prevRent > 0 ? Math.round(pSplit.prevRent) : 0;
+      $('ppDate').value = localToday();
+      $('ppMode').value = 'CASH';
+      $('ppNote').value = '';
+      $('ppErr').textContent = '';
+      onPrevPayInput();
+
+      const hist = getPrevPayments(r.id).slice().reverse();
+      $('ppHistory').innerHTML = hist.length
+        ? hist.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:10px;font-size:12px;">
+            <span><b>${money(p.amount)}</b> <span style="color:var(--mut);">[Bijli: ${money(p.elecAmount)} + Rent: ${money(p.rentAmount)}]</span> · ${esc(p.mode)} · <b>${esc(dmy(p.date))}</b>${p.note ? ' · ' + esc(p.note) : ''}</span>
+            <button type="button" onclick="deletePrevPayment('${esc(p.id)}')" class="btn red sm" style="padding:3px 7px;">×</button>
+          </div>`).join('')
+        : `<div style="font-size:12px;color:var(--mut);">Abhi koi previous payment jama nahi hui hai.</div>`;
+
+      $('prevPayModal').classList.remove('hidden');
+    }
+    function fillPrevPayFull(part) {
+      const r = STATE.rooms.find(x => x.id === $('ppRoomId').value);
+      if (!r) return;
+      const pSplit = calcRoomPendingSplit(r.id, STATE.activeMonth);
+      if (part === 'elec') $('ppPayElec').value = Math.round(pSplit.prevElec);
+      else $('ppPayRent').value = Math.round(pSplit.prevRent);
+      onPrevPayInput();
+    }
+    function onPrevPayInput() {
+      const r = STATE.rooms.find(x => x.id === $('ppRoomId').value);
+      if (!r) return;
+      const pSplit = calcRoomPendingSplit(r.id, STATE.activeMonth);
+      const pe = Math.max(0, num($('ppPayElec').value));
+      const pr = Math.max(0, num($('ppPayRent').value));
+      const tot = Math.round((pe + pr) * 100) / 100;
+      $('ppNowTotal').textContent = money(tot);
+      const leftE = Math.max(0, Math.round((pSplit.prevElec - pe) * 100) / 100);
+      const leftR = Math.max(0, Math.round((pSplit.prevRent - pr) * 100) / 100);
+      $('ppAfterLine').textContent = `After payment — Prev Bijli Due: ${money(leftE)} | Prev Rent Due: ${money(leftR)} | Total Due: ${money(leftE + leftR)}`;
+      clearTimeout(_ppQrTimer);
+      _ppQrTimer = setTimeout(() => renderPrevPayQr(tot), 220);
+    }
+    async function savePrevPayment() {
+      const r = STATE.rooms.find(x => x.id === $('ppRoomId').value);
+      if (!r) return;
+      const pe = Math.max(0, num($('ppPayElec').value));
+      const pr = Math.max(0, num($('ppPayRent').value));
+      const amt = Math.round((pe + pr) * 100) / 100;
+      const dt = ($('ppDate').value || '').trim();
+      if (amt <= 0) { $('ppErr').textContent = 'Bijli ya Rent me se kam se kam ek amount daalein.'; return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) { $('ppErr').textContent = 'Payment Date calendar se select karein.'; return; }
+      $('ppSaveBtn').disabled = true; $('ppErr').textContent = '';
+      try {
+        const entry = {
+          id: 'pp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+          roomId: r.id,
+          roomNo: r.roomNo,
+          tenantName: r.tenantName || 'TENANT',
+          elecAmount: pe,
+          rentAmount: pr,
+          amount: amt,
+          mode: $('ppMode').value,
+          date: dt,
+          note: $('ppNote').value.trim(),
+          createdAt: new Date().toISOString()
+        };
+        const list = getPrevPayments(null).concat([entry]);
+        await savePrevPaymentsList(list);
+        const curBill = STATE.bills.find(x => x.roomId === r.id && x.billMonth === STATE.activeMonth);
+        if (curBill) {
+          const splitNow = calcRoomPendingSplit(r.id, STATE.activeMonth);
+          await persistBill(Object.assign({}, curBill, { prevArrears: splitNow.totalPrev }));
+        }
+        toast(`Previous payment saved: ${money(amt)} (${dmy(dt)})`);
+        openPrevPayModal(r.id);
+        renderAll();
+      } catch (e) { $('ppErr').textContent = e.message; }
+      finally { $('ppSaveBtn').disabled = false; }
+    }
+    async function deletePrevPayment(id) {
+      if (!confirm('Delete this previous payment entry? Balance will be restored automatically.')) return;
+      const target = getPrevPayments(null).find(x => x.id === id);
+      const list = getPrevPayments(null).filter(x => x.id !== id);
+      await savePrevPaymentsList(list);
+      if (target) {
+        const curBill = STATE.bills.find(x => x.roomId === target.roomId && x.billMonth === STATE.activeMonth);
+        if (curBill) {
+          const splitNow = calcRoomPendingSplit(target.roomId, STATE.activeMonth);
+          await persistBill(Object.assign({}, curBill, { prevArrears: splitNow.totalPrev }));
+        }
+        openPrevPayModal(target.roomId);
+      }
+      toast('Previous payment removed');
+      renderAll();
+    }
+    function sharePrevPayWhatsApp() {
+      const r = STATE.rooms.find(x => x.id === $('ppRoomId').value);
+      if (!r) return;
+      const pSplit = calcRoomPendingSplit(r.id, STATE.activeMonth);
+      const pe = Math.max(0, num($('ppPayElec').value));
+      const pr = Math.max(0, num($('ppPayRent').value));
+      const dt = $('ppDate').value || localToday();
+      const lines = [
+        `*${STATE.settings.buildingName || 'ANITA GODOWN'} — PREVIOUS DUE RECEIPT*`,
+        `Room: *${r.roomNo}* | Tenant: *${r.tenantName || '-'}*`,
+        `Date: *${dmy(dt)}*`,
+        `Bijli Paid: ${money(pe)} | Rent Paid: ${money(pr)}`,
+        `*Total Collected: ${money(pe + pr)}*`,
+        ``,
+        `*Remaining Previous Due:*`,
+        `Bijli Due: ${money(pSplit.prevElec)} | Rent Due: ${money(pSplit.prevRent)}`,
+        `*Total Balance: ${money(pSplit.totalPrev)}*`
+      ].join('\n');
+      const digits = String(r.tenantPhone || '').replace(/\D/g, '');
+      const phone = digits.length === 10 ? ('91' + digits) : digits;
+      const mode = STATE.settings.waMode || 'app';
+      const url = mode === 'web'
+        ? (phone ? `https://wa.me/${phone}?text=${encodeURIComponent(lines)}` : `https://web.whatsapp.com/`)
+        : (phone ? `whatsapp://send?phone=${phone}&text=${encodeURIComponent(lines)}` : `whatsapp://send?text=${encodeURIComponent(lines)}`);
+      window.open(url, '_blank', 'noopener');
+    }
+
+    /* ── TENANT LEDGER / KHATA PASSBOOK (SIMPLE RUNNING BALANCE) ───────── */
+    function openLedgerForRoom(roomId) {
+      STATE.ledgerRoomId = roomId;
+      switchTab('ledger');
+    }
+    function onLedgerSearchInput() {
+      const q = ($('ldSearch').value || '').trim().toLowerCase();
+      if (!q) {
+        STATE.ledgerRoomId = '';
+        renderLedger();
+        return;
+      }
+      const match = STATE.rooms.find(r => [r.roomNo, r.tenantName, r.tenantPhone].join(' ').toLowerCase().includes(q));
+      if (match) STATE.ledgerRoomId = match.id;
+      else STATE.ledgerRoomId = '';
+      renderLedger();
+    }
+    function buildRoomLedger(roomId, fromDate, toDate) {
+      const r = STATE.rooms.find(x => x.id === roomId);
+      if (!r) return null;
+      const events = [];
+      const ob = getOpeningBalance(roomId);
+      let totalElec = ob.elec;
+      let totalRent = ob.rent;
+
+      // 1) Opening balance row
+      if (ob.rent > 0 || ob.elec > 0) {
+        events.push({
+          sortKey: '0000-00-00_0',
+          date: '',
+          dateLbl: 'Opening',
+          type: 'OPENING',
+          desc: `Purana Baaki (Rent ${money(ob.rent)} + Bijli ${money(ob.elec)})`,
+          debit: Math.round((ob.rent + ob.elec) * 100) / 100,
+          credit: 0
+        });
+      }
+
+      // 2) Previous payments
+      getPrevPayments(roomId).forEach(p => {
+        const dt = String(p.date || localToday()).slice(0, 10);
+        events.push({
+          sortKey: dt + '_1_' + (p.createdAt || p.id),
+          date: dt,
+          dateLbl: dmy(dt),
+          type: 'PREV_PAY',
+          desc: `Jama (Prev Payment) · ${p.mode || 'CASH'} [Bijli ${money(p.elecAmount)} + Rent ${money(p.rentAmount)}]${p.note ? ' · ' + p.note : ''}`,
+          debit: 0,
+          credit: num(p.amount)
+        });
+      });
+
+      // 3) Bills (separate Electricity & Rent rows for total clarity!)
+      const bills = STATE.bills.filter(b => b.roomId === roomId).sort((a, b) => a.billMonth.localeCompare(b.billMonth));
+      bills.forEach(b => {
+        const mEntry = getMeterEntry(roomId, b.billMonth);
+        const prd = billPeriodInfo(b);
+        const billDt = (mEntry && /^\d{4}-\d{2}-\d{2}$/.test(String(mEntry.readingDate || ''))) ? mEntry.readingDate : prd.rentFrom;
+        if (num(b.elecAmount) > 0 || num(b.unitsUsed) > 0) {
+          totalElec = Math.round((totalElec + num(b.elecAmount)) * 100) / 100;
+          events.push({
+            sortKey: billDt + '_2_' + b.billMonth + '_E',
+            date: billDt,
+            dateLbl: dmy(billDt),
+            type: 'ELEC_BILL',
+            desc: `Bijli Bill (${b.billMonth}) · ${prd.elecFromDmy}→${prd.elecToDmy} · ${num(b.prevMeter)}→${num(b.currMeter)} (${num(b.unitsUsed)}u @ ₹${num(b.elecRate)})`,
+            debit: num(b.elecAmount),
+            credit: 0
+          });
+        }
+        const rentAmt = billRentChargesThisMonth(b);
+        if (rentAmt > 0) {
+          totalRent = Math.round((totalRent + rentAmt) * 100) / 100;
+          const extras = num(b.waterCharge) + num(b.maintCharge) + num(b.wifiCharge) + num(b.otherCharge) + num(b.lateFee);
+          events.push({
+            sortKey: billDt + '_2_' + b.billMonth + '_R',
+            date: billDt,
+            dateLbl: dmy(billDt),
+            type: 'RENT_BILL',
+            desc: `Room Rent (${b.billMonth}) · ${prd.rentFromDmy}→${prd.rentToDmy} (${b.occupiedDays}/${b.totalDays}d)${extras > 0 ? ' + Extras/Late ' + money(extras) : ''}`,
+            debit: rentAmt,
+            credit: 0
+          });
+        }
+        (b.payments || []).forEach((p, idx) => {
+          const pdt = String(p.date || billDt).slice(0, 10);
+          const splitNote = (p.elecAmount != null || p.rentAmount != null)
+            ? ` [Bijli ${money(p.elecAmount)} + Rent ${money(p.rentAmount)}]` : '';
+          events.push({
+            sortKey: pdt + '_3_' + b.billMonth + '_' + idx,
+            date: pdt,
+            dateLbl: dmy(pdt),
+            type: 'PAY',
+            desc: `Jama (Bill ${b.billMonth}) · ${p.mode || 'UPI'}${splitNote}${p.note ? ' · ' + p.note : ''}`,
+            debit: 0,
+            credit: num(p.amount)
+          });
+        });
+      });
+
+      // 4) Tenant-paid building expenses (auto credit / deduction!)
+      const em = getExpenseMetaMap();
+      Object.keys(em).forEach(eid => {
+        const m = em[eid];
+        if (!m || m.paidByType !== 'TENANT' || m.paidByRoomId !== roomId) return;
+        if (STATE.expenses.length && !STATE.expenses.some(e => e.id === eid)) return;
+        const edt = String(m.expDate || '').slice(0, 10);
+        events.push({
+          sortKey: edt + '_4_' + eid,
+          date: edt,
+          dateLbl: dmy(edt),
+          type: 'EXP_CREDIT',
+          desc: `Expense Paid by Tenant · ${m.category}${m.title ? ' (' + m.title + ')' : ''}`,
+          debit: 0,
+          credit: num(m.amount)
+        });
+      });
+
+      events.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+
+      // Filter by optional date range (while keeping opening balance accurate)
+      let runBal = 0;
+      let totalDebit = 0, totalCredit = 0;
+      const rows = [];
+      let carriedIn = 0;
+      for (const ev of events) {
+        if (fromDate && ev.date && ev.date < fromDate) {
+          carriedIn = Math.round((carriedIn + ev.debit - ev.credit) * 100) / 100;
+          continue;
+        }
+        if (toDate && ev.date && ev.date > toDate) continue;
+        if (fromDate && !rows.length && carriedIn !== 0) {
+          runBal = carriedIn;
+          rows.push({
+            date: fromDate, dateLbl: 'Opening', type: 'OPENING',
+            desc: `Balance Brought Forward (before ${dmy(fromDate)})`,
+            debit: carriedIn > 0 ? carriedIn : 0,
+            credit: carriedIn < 0 ? Math.abs(carriedIn) : 0,
+            balance: runBal
+          });
+          totalDebit += carriedIn > 0 ? carriedIn : 0;
+          totalCredit += carriedIn < 0 ? Math.abs(carriedIn) : 0;
+        }
+        runBal = Math.round((runBal + ev.debit - ev.credit) * 100) / 100;
+        totalDebit = Math.round((totalDebit + ev.debit) * 100) / 100;
+        totalCredit = Math.round((totalCredit + ev.credit) * 100) / 100;
+        rows.push(Object.assign({}, ev, { balance: runBal }));
+      }
+      return {
+        room: r, rows, totalElec, totalRent,
+        totalDebit, totalCredit, closingBal: runBal
+      };
+    }
+
+    function renderLedger() {
+      const sel = $('ldRoomSelect');
+      if (!sel) return;
+      const rooms = STATE.rooms.slice().sort((a, b) => String(a.roomNo).localeCompare(String(b.roomNo), undefined, { numeric: true }));
+      sel.innerHTML = `<option value="">-- All Rooms Summary --</option>` + rooms.map(r => `<option value="${esc(r.id)}" ${STATE.ledgerRoomId === r.id ? 'selected' : ''}>Room ${esc(r.roomNo)} — ${esc(r.occupied ? (r.tenantName || 'TENANT') : 'VACANT')}</option>`).join('');
+
+      const rid = STATE.ledgerRoomId;
+      const fromD = ($('ldFrom').value || '').trim();
+      const toD = ($('ldTo').value || '').trim();
+
+      if (!rid) {
+        // Show clean All-Rooms Khata Summary!
+        let totBilledAll = 0, totPaidAll = 0, totDueAll = 0;
+        const rowsHtml = rooms.map(r => {
+          const ld = buildRoomLedger(r.id, fromD, toD);
+          totBilledAll += ld.totalDebit;
+          totPaidAll += ld.totalCredit;
+          totDueAll += Math.max(0, ld.closingBal);
+          return `<tr>
+            <td><b>Room ${esc(r.roomNo)}</b></td>
+            <td>${esc(r.occupied ? (r.tenantName || 'TENANT') : 'VACANT')}</td>
+            <td>${money(ld.totalDebit)}</td>
+            <td style="color:var(--green);font-weight:700;">${money(ld.totalCredit)}</td>
+            <td style="font-weight:900;color:${ld.closingBal > 0 ? 'var(--red)' : 'var(--green)'};">${money(ld.closingBal)}</td>
+            <td><button type="button" onclick="STATE.ledgerRoomId='${esc(r.id)}';renderLedger()" class="btn pri sm"><i class="fa-solid fa-book-open"></i> Open Ledger</button></td>
+          </tr>`;
+        }).join('');
+        $('ldKpis').innerHTML = `
+          <div class="kpi"><div class="kpi-lbl">Kul Bill (All Rooms)</div><div class="kpi-val">${money(totBilledAll)}</div><div class="kpi-sub">${rooms.length} Rooms</div></div>
+          <div class="kpi grn"><div class="kpi-lbl">Kul Jama (All Rooms)</div><div class="kpi-val" style="color:var(--green)">${money(totPaidAll)}</div><div class="kpi-sub">Total Collected</div></div>
+          <div class="kpi red"><div class="kpi-lbl">Kul Baaki (All Rooms)</div><div class="kpi-val" style="color:var(--red)">${money(totDueAll)}</div><div class="kpi-sub">Total Pending</div></div>`;
+        $('ldView').innerHTML = `<div class="tbl-wrap"><table>
+          <thead><tr><th>Room</th><th>Tenant</th><th>Kul Bill (+)</th><th>Kul Jama (−)</th><th>Baaki Balance</th><th>Action</th></tr></thead>
+          <tbody>${rowsHtml || `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--mut);font-weight:700;">No rooms found.</td></tr>`}</tbody>
+        </table></div>`;
+        return;
+      }
+
+      const ld = buildRoomLedger(rid, fromD, toD);
+      if (!ld) return;
+      $('ldKpis').innerHTML = `
+        <div class="kpi"><div class="kpi-lbl">Kul Bijli Bill</div><div class="kpi-val" style="color:var(--amber)">${money(ld.totalElec)}</div><div class="kpi-sub">All-time electricity</div></div>
+        <div class="kpi"><div class="kpi-lbl">Kul Kiraya Bill</div><div class="kpi-val" style="color:var(--blue)">${money(ld.totalRent)}</div><div class="kpi-sub">All-time rent</div></div>
+        <div class="kpi"><div class="kpi-lbl">Kul Bill (+)</div><div class="kpi-val">${money(ld.totalDebit)}</div><div class="kpi-sub">Total Charged</div></div>
+        <div class="kpi grn"><div class="kpi-lbl">Kul Jama (−)</div><div class="kpi-val" style="color:var(--green)">${money(ld.totalCredit)}</div><div class="kpi-sub">Total Paid + Credits</div></div>
+        <div class="kpi ${ld.closingBal > 0 ? 'red' : 'grn'}"><div class="kpi-lbl">Baaki Balance</div><div class="kpi-val" style="color:${ld.closingBal > 0 ? 'var(--red)' : 'var(--green)'}">${money(ld.closingBal)}</div><div class="kpi-sub">${ld.closingBal > 0 ? 'Pending Due' : 'All Clear ✓'}</div></div>`;
+
+      $('ldView').innerHTML = `
+        <div class="card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;">
+          <div style="font-size:13.5px;font-weight:900;">Passbook: Room ${esc(ld.room.roomNo)} — ${esc(ld.room.tenantName || 'VACANT')}</div>
+          <button type="button" onclick="STATE.ledgerRoomId='';$('ldSearch').value='';renderLedger()" class="btn sm">← All Rooms</button>
+        </div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Date</th><th>Kya Hua (Simple Details)</th><th>Bill / Dena (+)</th><th>Jama / Diya (−)</th><th>Bacha Balance</th></tr></thead>
+          <tbody>
+            ${ld.rows.map(row => `<tr>
+              <td style="white-space:nowrap;"><b>${esc(row.dateLbl)}</b></td>
+              <td>${esc(row.desc)}</td>
+              <td style="font-weight:800;color:var(--red);white-space:nowrap;">${row.debit > 0 ? money(row.debit) : '—'}</td>
+              <td style="font-weight:800;color:var(--green);white-space:nowrap;">${row.credit > 0 ? money(row.credit) : '—'}</td>
+              <td style="font-weight:900;white-space:nowrap;color:${row.balance > 0 ? 'var(--red)' : 'var(--green)'};">${money(row.balance)}</td>
+            </tr>`).join('') || `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--mut);font-weight:700;">Is date range me koi entry nahi hai.</td></tr>`}
+            <tr style="background:var(--bg2);font-weight:900;">
+              <td colspan="2">TOTAL HISAAB</td>
+              <td style="color:var(--red);">${money(ld.totalDebit)}</td>
+              <td style="color:var(--green);">${money(ld.totalCredit)}</td>
+              <td style="color:${ld.closingBal > 0 ? 'var(--red)' : 'var(--green)'};">${money(ld.closingBal)}</td>
+            </tr>
+          </tbody>
+        </table></div>`;
+    }
+
+    async function downloadLedgerPdf(overrideRoomId) {
+      const rid = overrideRoomId || STATE.ledgerRoomId;
+      if (!rid) { toast('Pehle Room ya Tenant select karein', true); return; }
+      const fromD = overrideRoomId ? '' : (($('ldFrom') && $('ldFrom').value) || '');
+      const toD = overrideRoomId ? '' : (($('ldTo') && $('ldTo').value) || '');
+      const ld = buildRoomLedger(rid, fromD, toD);
+      if (!ld) return;
+      toast('Building Ledger PDF...');
+      const loadScript = (src, chk) => chk() ? Promise.resolve(true) : new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = () => res(chk()); s.onerror = () => res(false); document.head.appendChild(s); });
+      const ok1 = await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => !!(window.jspdf && window.jspdf.jsPDF));
+      const ok2 = ok1 && await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js', () => !!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable));
+      if (!ok2) { toast('PDF library failed', true); return; }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+      const rs = v => 'Rs. ' + num(v).toFixed(2);
+      const clean = s => String(s || '').replace(/₹/g, 'Rs.').replace(/→/g, '->');
+      doc.setFillColor(15, 23, 42);
+      doc.rect(14, 10, 182, 20, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(14); doc.setFont('helvetica', 'bold');
+      doc.text(`${STATE.settings.buildingName || 'ANITA GODOWN'} — TENANT LEDGER / KHATA`, 18, 19);
+      doc.setFontSize(9); doc.setFont('helvetica', 'normal');
+      doc.text(`Room: ${ld.room.roomNo}  |  Tenant: ${ld.room.tenantName || '-'}  |  Phone: ${ld.room.tenantPhone || '-'}  |  Date: ${dmy(localToday())}`, 18, 25);
+      doc.setTextColor(15, 23, 42);
+      doc.autoTable({
+        startY: 33, margin: { left: 14, right: 14 }, theme: 'grid',
+        styles: { fontSize: 8.5, cellPadding: 2.2 },
+        head: [['Total Electricity Bill', 'Total Rent Bill', 'Total Bill (+)', 'Total Paid (-)', 'Balance Due']],
+        body: [[rs(ld.totalElec), rs(ld.totalRent), rs(ld.totalDebit), rs(ld.totalCredit), rs(ld.closingBal)]],
+        headStyles: { fillColor: [8, 145, 178] }
+      });
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + 5, margin: { left: 14, right: 14 }, theme: 'grid',
+        styles: { fontSize: 7.8, cellPadding: 2 },
+        head: [['Date', 'Details', 'Bill (+)', 'Paid (-)', 'Balance']],
+        body: ld.rows.map(r => [r.dateLbl, clean(r.desc), r.debit > 0 ? rs(r.debit) : '-', r.credit > 0 ? rs(r.credit) : '-', rs(r.balance)])
+          .concat([['', 'TOTAL HISAAB', rs(ld.totalDebit), rs(ld.totalCredit), rs(ld.closingBal)]]),
+        headStyles: { fillColor: [15, 23, 42] },
+        columnStyles: { 0: { cellWidth: 22 }, 1: { cellWidth: 84 }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right', fontStyle: 'bold' } }
+      });
+      doc.save(`Ledger_Room_${ld.room.roomNo}_${(ld.room.tenantName || 'TENANT').replace(/\s+/g, '_')}.pdf`);
+    }
+    function exportLedgerCsv() {
+      const rid = STATE.ledgerRoomId;
+      if (!rid) { toast('Pehle Room ya Tenant select karein', true); return; }
+      const ld = buildRoomLedger(rid, $('ldFrom').value || '', $('ldTo').value || '');
+      if (!ld) return;
+      const escCsv = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+      const lines = ['Date,Details,Bill(+),Paid(-),Balance']
+        .concat(ld.rows.map(r => [r.dateLbl, r.desc, r.debit, r.credit, r.balance].map(escCsv).join(',')));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Ledger_Room_${ld.room.roomNo}.csv`; a.click();
+    }
+    function shareLedgerWhatsApp() {
+      const rid = STATE.ledgerRoomId;
+      if (!rid) { toast('Pehle Room ya Tenant select karein', true); return; }
+      const ld = buildRoomLedger(rid, $('ldFrom').value || '', $('ldTo').value || '');
+      if (!ld) return;
+      const lines = [
+        `*${STATE.settings.buildingName || 'ANITA GODOWN'} — KHATA / LEDGER*`,
+        `Room: *${ld.room.roomNo}* | Tenant: *${ld.room.tenantName || '-'}*`,
+        `Kul Bijli Bill: ${money(ld.totalElec)}`,
+        `Kul Kiraya Bill: ${money(ld.totalRent)}`,
+        `*Kul Bill (+): ${money(ld.totalDebit)}*`,
+        `*Kul Jama (−): ${money(ld.totalCredit)}*`,
+        `*Final Baaki Balance: ${money(ld.closingBal)}*`,
+        ``,
+        `*Recent Entries:*`,
+        ...ld.rows.slice(-8).map(r => `• ${r.dateLbl}: ${r.debit > 0 ? '+' + money(r.debit) : '-' + money(r.credit)} (Bal ${money(r.balance)}) — ${r.desc}`)
+      ].join('\n');
+      const digits = String(ld.room.tenantPhone || '').replace(/\D/g, '');
+      const phone = digits.length === 10 ? ('91' + digits) : digits;
+      const mode = STATE.settings.waMode || 'app';
+      const url = mode === 'web'
+        ? (phone ? `https://wa.me/${phone}?text=${encodeURIComponent(lines)}` : `https://web.whatsapp.com/`)
+        : (phone ? `whatsapp://send?phone=${phone}&text=${encodeURIComponent(lines)}` : `whatsapp://send?text=${encodeURIComponent(lines)}`);
+      window.open(url, '_blank', 'noopener');
+    }
+
     /* ── FEATURE 2: MAIN METER vs SUB-METERS LOSS / THEFT CHECK ────────── */
     function renderMainMeterLossCheck() {
       const box = $('mmLossCard');
@@ -3878,7 +4524,8 @@
       const bills = STATE.bills.filter(b => b.billMonth === ym);
       const exps = STATE.expenses.filter(e => String(e.expDate || '').slice(0, 7) === ym);
       const billed = bills.reduce((t, b) => t + billSplitBreakdown(b).totalDue, 0);
-      const collected = bills.reduce((t, b) => t + billSplitBreakdown(b).paidTotal, 0);
+      const prevPaidMonth = Math.round(getPrevPayments(null).filter(p => String(p.date || '').slice(0, 7) === ym).reduce((t, p) => t + num(p.amount), 0) * 100) / 100;
+      const collected = Math.round((bills.reduce((t, b) => t + billSplitBreakdown(b).paidTotal, 0) + prevPaidMonth) * 100) / 100;
       const expTot = exps.reduce((t, e) => t + num(e.amount), 0);
       const pendingLines = STATE.rooms.filter(r => r.occupied).map(r => {
         const b = bills.find(x => x.roomId === r.id);
