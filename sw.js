@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anita-rent-pwa-v24';
+const CACHE_NAME = 'anita-rent-pwa-v25';
 
 const APP_SHELL = [
   './',
