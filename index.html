@@ -544,8 +544,11 @@
               <div style="font-size:11.5px;color:var(--mut);font-weight:600;">Member icon par tap karke uske saare documents dekhein &amp; save karein.</div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" onclick="addCustomDocType()" class="btn sm"><i class="fa-solid fa-folder-plus"></i> + Add Document Type</button>
-              <button type="button" onclick="openFamMemberModal()" class="btn pri"><i class="fa-solid fa-user-plus"></i> Add Family Member</button>
+              <button type="button" onclick="openBulkDocsModal('cards', null)" class="btn amb sm"><i class="fa-solid fa-id-card"></i> All Cards</button>
+              <button type="button" onclick="openBulkDocsModal('a4', null)" class="btn ind sm"><i class="fa-solid fa-file-lines"></i> A4 Doc</button>
+              <button type="button" onclick="openBulkDocsModal('family_id', null)" class="btn grn sm"><i class="fa-solid fa-people-group"></i> Family ID</button>
+              <button type="button" onclick="addCustomDocType()" class="btn sm"><i class="fa-solid fa-folder-plus"></i> + Type</button>
+              <button type="button" onclick="openFamMemberModal()" class="btn pri sm"><i class="fa-solid fa-user-plus"></i> Add Member</button>
             </div>
           </div>
           <div id="famMembersGrid" class="member-grid"></div>
@@ -1554,6 +1557,32 @@
       <div class="sheet-ftr">
         <button type="button" onclick="cancelPhotoEdit()" class="btn">Cancel</button>
         <button type="button" onclick="confirmPhotoUpload()" class="btn grn"><i class="fa-solid fa-cloud-arrow-up"></i> Upload / Use Photo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 15: BULK PRINT / MULTI-SELECT PDF (ALL CARDS / A4 DOCS / FAMILY ID) -->
+  <div id="bulkDocsModal" class="modal hidden" style="z-index:75;">
+    <div class="sheet wide" style="max-width:920px;">
+      <div class="sheet-hdr">
+        <h3 id="bdTitle">BULK PRINT / PDF</h3>
+        <button type="button" onclick="closeModal('bulkDocsModal')" class="ico-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sheet-body" style="gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div id="bdSub" style="font-size:12px;font-weight:700;color:var(--mut);"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span id="bdCountBadge" class="badge b-due">0 Selected</span>
+            <button type="button" onclick="toggleAllBulkDocs(true)" class="btn sm">Select All</button>
+            <button type="button" onclick="toggleAllBulkDocs(false)" class="btn sm">Clear</button>
+          </div>
+        </div>
+        <div id="bdGrid" class="rooms-grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));"></div>
+      </div>
+      <div class="sheet-ftr">
+        <button type="button" onclick="closeModal('bulkDocsModal')" class="btn">Close</button>
+        <button type="button" onclick="downloadBulkDocsPdf(true)" class="btn grn"><i class="fa-solid fa-share-nodes"></i> Share PDF</button>
+        <button type="button" id="bdPdfBtn" onclick="downloadBulkDocsPdf(false)" class="btn pri"><i class="fa-solid fa-file-pdf"></i> Download A4 PDF</button>
       </div>
     </div>
   </div>
@@ -4679,6 +4708,9 @@
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" onclick="STATE.activeFamMemberId=null;renderFamilyDocsSection()" class="btn sm">← All Members</button>
+            <button type="button" onclick="openBulkDocsModal('cards', '${esc(m.id)}')" class="btn amb sm"><i class="fa-solid fa-id-card"></i> All Cards</button>
+            <button type="button" onclick="openBulkDocsModal('a4', '${esc(m.id)}')" class="btn ind sm"><i class="fa-solid fa-file-lines"></i> A4 Doc</button>
+            <button type="button" onclick="openBulkDocsModal('family_id', null)" class="btn grn sm"><i class="fa-solid fa-people-group"></i> Family ID</button>
             <button type="button" onclick="openFamMemberModal('${esc(m.id)}')" class="btn sm"><i class="fa-solid fa-pen"></i> Edit Member</button>
             <button type="button" onclick="openFamDocModal('${esc(m.id)}')" class="btn pri sm"><i class="fa-solid fa-plus"></i> Add Document</button>
           </div>
@@ -4706,7 +4738,8 @@
             ${d.notes ? `<div style="font-size:11.5px;color:var(--mut);">${esc(d.notes)}</div>` : ''}
           </div>
           <div class="room-acts">
-            <button type="button" onclick="downloadFamDocPdf('${esc(d.id)}')" class="btn amb sm"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+            <button type="button" onclick="downloadFamDocPdf('${esc(d.id)}', false)" class="btn amb sm"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+            <button type="button" onclick="downloadFamDocPdf('${esc(d.id)}', true)" class="btn grn sm"><i class="fa-solid fa-share-nodes"></i> Share</button>
             <button type="button" onclick="openFamDocModal('${esc(m.id)}','${esc(d.id)}')" class="btn sm"><i class="fa-solid fa-pen"></i> Edit</button>
             ${d.frontPhoto ? `<a href="${esc(d.frontPhoto)}" download="${esc((m.name + '_' + d.docName + '_front').replace(/\s+/g,'_'))}.jpg" class="btn pri sm"><i class="fa-solid fa-download"></i> Front</a>` : ''}
             ${d.backPhoto ? `<a href="${esc(d.backPhoto)}" download="${esc((m.name + '_' + d.docName + '_back').replace(/\s+/g,'_'))}.jpg" class="btn sm"><i class="fa-solid fa-download"></i> Back</a>` : ''}
@@ -4828,7 +4861,30 @@
       pdf.rect(dx - 0.8, dy - 0.8, dw + 1.6, dh + 1.6);
       pdf.addImage(safeUrl, fmt, dx, dy, dw, dh);
     }
-    async function downloadFamDocPdf(docId) {
+    async function shareOrDownloadPdf(pdf, fileName, shouldShare, shareTitle) {
+      if (shouldShare) {
+        try {
+          const blob = pdf.output('blob');
+          const file = new File([blob], fileName, { type: 'application/pdf' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: shareTitle || fileName.replace(/\.pdf$/i, ''),
+              text: shareTitle || fileName,
+              files: [file]
+            });
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return; // user closed share sheet
+        }
+        pdf.save(fileName);
+        toast('Is browser par direct share supported nahi — PDF download ho gayi!', true);
+        return;
+      }
+      pdf.save(fileName);
+    }
+
+    async function downloadFamDocPdf(docId, shouldShare) {
       const fd = getFamilyDocsData();
       const d = fd.docs.find(x => x.id === docId);
       if (!d) return;
@@ -4845,7 +4901,7 @@
 
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-      const isA4 = String(d.docFormat || '').toUpperCase() === 'A4';
+      const isA4 = String(d.docFormat || '').trim().toUpperCase() === 'A4';
       const sigUrl = m && m.signature ? m.signature : null;
       // Do NOT print document type/format (CARD/A4) on PDF!
       const metaParts = [
@@ -4866,23 +4922,204 @@
           await _drawContainedPdfImage(pdf, d.backPhoto, 16, yStart, 178, 252 - yStart, 'BACK PAGE');
         }
       } else {
-        // CARD type: single A4 sheet with Header + Card Front + Card Back + A4 border + Date + Signature
+        // CARD type: ALWAYS single A4 sheet with Header + Front + Back + A4 border + Date + Signature
         const yStart = await _drawPdfA4BorderAndHeader(pdf, d.docName, memberName, metaTxt, sigUrl);
-        const cardW = 148;
-        const cardH = 92;
+        const usableBottom = 256;
+        const availH = usableBottom - yStart;
+        const cardW = 156;
         const cardX = (210 - cardW) / 2;
         if (d.frontPhoto && d.backPhoto) {
-          await _drawContainedPdfImage(pdf, d.frontPhoto, cardX, yStart + 6, cardW, cardH, 'FRONT SIDE');
-          await _drawContainedPdfImage(pdf, d.backPhoto, cardX, yStart + 6 + cardH + 14, cardW, cardH, 'BACK SIDE');
+          const gap = 10;
+          const cardH = Math.min(98, Math.floor((availH - gap - 6) / 2));
+          const totalBlock = cardH * 2 + gap;
+          const startY = yStart + Math.max(2, Math.floor((availH - totalBlock) / 2));
+          await _drawContainedPdfImage(pdf, d.frontPhoto, cardX, startY, cardW, cardH, 'FRONT SIDE');
+          await _drawContainedPdfImage(pdf, d.backPhoto, cardX, startY + cardH + gap, cardW, cardH, 'BACK SIDE');
         } else if (d.frontPhoto) {
-          await _drawContainedPdfImage(pdf, d.frontPhoto, cardX, yStart + 20, cardW, 108, 'FRONT SIDE');
+          await _drawContainedPdfImage(pdf, d.frontPhoto, cardX, yStart + 18, cardW, 112, 'FRONT SIDE');
         } else {
-          await _drawContainedPdfImage(pdf, d.backPhoto, cardX, yStart + 20, cardW, 108, 'BACK SIDE');
+          await _drawContainedPdfImage(pdf, d.backPhoto, cardX, yStart + 18, cardW, 112, 'BACK SIDE');
         }
       }
 
-      const fileName = `${memberName}_${d.docName}_${isA4 ? 'A4' : 'CARD'}.pdf`.replace(/[^a-z0-9_.-]+/gi, '_');
-      pdf.save(fileName);
+      const fileName = `${memberName}_${d.docName}.pdf`.replace(/[^a-z0-9_.-]+/gi, '_');
+      await shareOrDownloadPdf(pdf, fileName, !!shouldShare, `${d.docName} — ${memberName}`);
+    }
+
+    /* ── BULK PRINT / MULTI-SELECT PDF: ALL CARDS | A4 DOCS | FAMILY ID ── */
+    let _bdMode = 'cards';
+    let _bdMemberId = null;
+    let _bdItems = [];
+    let _bdSelected = new Set();
+
+    function _isAadhaarName(name) {
+      return /aadha+r|adhaar|adhar/i.test(String(name || ''));
+    }
+
+    function openBulkDocsModal(mode, memberId) {
+      _bdMode = mode;
+      _bdMemberId = memberId || null;
+      const fd = getFamilyDocsData();
+      const memberMap = {};
+      fd.members.forEach(m => { memberMap[m.id] = m; });
+
+      let filtered = [];
+      if (mode === 'cards') {
+        filtered = fd.docs.filter(d => String(d.docFormat || '').toUpperCase() === 'CARD' && (!_bdMemberId || d.memberId === _bdMemberId));
+        $('bdTitle').textContent = _bdMemberId && memberMap[_bdMemberId] ? `ALL CARDS — ${memberMap[_bdMemberId].name}` : 'ALL CARDS (1-PAGE A4 PRINT)';
+        $('bdSub').textContent = 'Cards select karein — size aur quantity ke hisaab se sabhi AUTO-FIT hokar 1 hi A4 page par aayenge!';
+        $('bdPdfBtn').innerHTML = '<i class="fa-solid fa-file-pdf"></i> Download 1-Page A4 PDF';
+      } else if (mode === 'a4') {
+        filtered = fd.docs.filter(d => String(d.docFormat || '').toUpperCase() === 'A4' && (!_bdMemberId || d.memberId === _bdMemberId));
+        $('bdTitle').textContent = _bdMemberId && memberMap[_bdMemberId] ? `A4 DOCUMENTS — ${memberMap[_bdMemberId].name}` : 'ALL A4 DOCUMENTS (MULTI-PAGE PDF)';
+        $('bdSub').textContent = 'Multiple A4 documents select karein — sabhi ek single Multi-Page A4 PDF me download ho jayenge!';
+        $('bdPdfBtn').innerHTML = '<i class="fa-solid fa-file-pdf"></i> Download Multi-Page PDF';
+      } else {
+        filtered = fd.docs.filter(d => _isAadhaarName(d.docName));
+        $('bdTitle').textContent = 'FAMILY ID — ALL MEMBERS AADHAAR CARDS';
+        $('bdSub').textContent = 'Jis family member ka Aadhaar select karenge — Front (Left) & Back (Right) ek hi A4 page par auto-fit honge!';
+        $('bdPdfBtn').innerHTML = '<i class="fa-solid fa-file-pdf"></i> Download Family ID A4 PDF';
+      }
+
+      _bdItems = filtered.map(d => ({ doc: d, member: memberMap[d.memberId] || { name: 'MEMBER', signature: null, photo: null } }));
+      // Pre-select all by default for fast 1-click printing!
+      _bdSelected = new Set(_bdItems.map(x => x.doc.id));
+      renderBulkDocsGrid();
+      $('bulkDocsModal').classList.remove('hidden');
+    }
+
+    function toggleBulkDocItem(docId) {
+      if (_bdSelected.has(docId)) _bdSelected.delete(docId);
+      else _bdSelected.add(docId);
+      renderBulkDocsGrid();
+    }
+
+    function toggleAllBulkDocs(selectAll) {
+      if (selectAll) _bdSelected = new Set(_bdItems.map(x => x.doc.id));
+      else _bdSelected.clear();
+      renderBulkDocsGrid();
+    }
+
+    function renderBulkDocsGrid() {
+      $('bdCountBadge').textContent = `${_bdSelected.size} / ${_bdItems.length} Selected`;
+      if (!_bdItems.length) {
+        const emptyMsg = _bdMode === 'cards' ? 'Koi Card-format document abhi save nahi hai.'
+          : _bdMode === 'a4' ? 'Koi A4-format document abhi save nahi hai.'
+          : 'Kisi bhi family member ka Aadhaar Card abhi save nahi hai.';
+        $('bdGrid').innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;padding:26px;color:var(--mut);font-weight:700;">${emptyMsg}</div>`;
+        return;
+      }
+      const isA4Mode = _bdMode === 'a4';
+      $('bdGrid').innerHTML = _bdItems.map(({ doc: d, member: m }) => {
+        const checked = _bdSelected.has(d.id);
+        return `<div onclick="toggleBulkDocItem('${esc(d.id)}')" class="room-card" style="cursor:pointer;border:2px solid ${checked ? 'var(--blue)' : 'var(--line)'};background:${checked ? 'var(--bg2)' : 'var(--card)'};padding:10px;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+              <input type="checkbox" ${checked ? 'checked' : ''} onclick="event.stopPropagation();toggleBulkDocItem('${esc(d.id)}')" style="width:17px;height:17px;flex-shrink:0;">
+              <div style="min-width:0;">
+                <div style="font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.name)}</div>
+                <div style="font-size:11px;font-weight:700;color:var(--blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(d.docName)}</div>
+              </div>
+            </div>
+            ${m.photo && _bdMode === 'family_id' ? `<img src="${esc(m.photo)}" style="width:30px;height:30px;border-radius:999px;object-fit:cover;border:1.5px solid var(--blue);flex-shrink:0;">` : ''}
+          </div>
+          ${d.docNo ? `<div style="font-size:10.5px;color:var(--mut);font-weight:700;">No: ${esc(d.docNo)}</div>` : ''}
+          <div style="display:grid;grid-template-columns:${(d.frontPhoto && d.backPhoto && !isA4Mode) ? '1fr 1fr' : '1fr'};gap:4px;">
+            ${d.frontPhoto ? `<img src="${esc(d.frontPhoto)}" class="doc-thumb ${isA4Mode ? 'a4-view' : 'card-view'}" style="${isA4Mode ? 'max-height:170px;' : 'max-height:85px;'}" alt="Front">` : ''}
+            ${d.backPhoto && !isA4Mode ? `<img src="${esc(d.backPhoto)}" class="doc-thumb card-view" style="max-height:85px;" alt="Back">` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function downloadBulkDocsPdf(shouldShare) {
+      const picked = _bdItems.filter(x => _bdSelected.has(x.doc.id) && (x.doc.frontPhoto || x.doc.backPhoto));
+      if (!picked.length) {
+        toast('Kam se kam 1 document (with photo) select karein!', true);
+        return;
+      }
+      toast('Building A4 PDF...');
+      const loadScript = (src, chk) => chk() ? Promise.resolve(true) : new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = () => res(chk()); s.onerror = () => res(false); document.head.appendChild(s); });
+      const ok = await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => !!(window.jspdf && window.jspdf.jsPDF));
+      if (!ok) { toast('PDF library failed (check internet)', true); return; }
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+
+      if (_bdMode === 'a4') {
+        // Multi-page A4 PDF: 1 clean page per Front / Back image
+        let firstPage = true;
+        for (const { doc: d, member: m } of picked) {
+          const metaTxt = [d.docNo ? `Doc No: ${d.docNo}` : '', d.expiryDate ? `Expiry: ${dmy(d.expiryDate)}` : ''].filter(Boolean).join('   |   ');
+          const sigUrl = m && m.signature ? m.signature : null;
+          if (d.frontPhoto) {
+            if (!firstPage) pdf.addPage('a4', 'p');
+            firstPage = false;
+            const yStart = await _drawPdfA4BorderAndHeader(pdf, d.docName, m.name, metaTxt, sigUrl);
+            await _drawContainedPdfImage(pdf, d.frontPhoto, 16, yStart, 178, 252 - yStart, d.backPhoto ? 'FRONT PAGE' : '');
+          }
+          if (d.backPhoto) {
+            if (!firstPage) pdf.addPage('a4', 'p');
+            firstPage = false;
+            const yStart = await _drawPdfA4BorderAndHeader(pdf, d.docName + ' (BACK)', m.name, metaTxt, sigUrl);
+            await _drawContainedPdfImage(pdf, d.backPhoto, 16, yStart, 178, 252 - yStart, 'BACK PAGE');
+          }
+        }
+        await shareOrDownloadPdf(pdf, `A4_Documents_${picked.length}.pdf`, !!shouldShare, `A4 Documents (${picked.length})`);
+        return;
+      }
+
+      // ── 1-PAGE AUTO-FIT A4 PDF (ALL CARDS & FAMILY ID AADHAAR) ──
+      const uniqueMembers = Array.from(new Set(picked.map(x => x.member.id || x.member.name)));
+      const singleMember = uniqueMembers.length === 1 ? picked[0].member : null;
+      const headerTitle = _bdMode === 'family_id' ? 'FAMILY ID — AADHAAR CARDS' : 'DOCUMENTS SHEET';
+      const headerSub = singleMember ? singleMember.name : `${picked.length} Selected Cards (${uniqueMembers.length} Member${uniqueMembers.length > 1 ? 's' : ''})`;
+      const sigForSheet = singleMember && singleMember.signature ? singleMember.signature : null;
+      const yStart = await _drawPdfA4BorderAndHeader(pdf, headerTitle, headerSub, '', sigForSheet);
+
+      const safeLeft = 14;
+      const safeRight = 196;
+      const safeW = safeRight - safeLeft; // 182 mm
+      const safeBottom = 257;
+      const availH = safeBottom - yStart;
+      const n = picked.length;
+      const rowGap = n >= 6 ? 2.5 : 4;
+      const rowH = Math.max(22, (availH - rowGap * (n - 1)) / n);
+      const colGap = 4;
+      const halfW = (safeW - colGap) / 2; // 89 mm each for Front (Left) & Back (Right)
+
+      for (let i = 0; i < n; i++) {
+        const { doc: d, member: m } = picked[i];
+        const rowY = yStart + i * (rowH + rowGap);
+
+        // Subtle row label strip
+        const titleH = Math.min(5.5, Math.max(4, rowH * 0.16));
+        pdf.setFillColor(241, 245, 249);
+        pdf.rect(safeLeft, rowY, safeW, titleH, 'F');
+        pdf.setTextColor(15, 23, 42);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(Math.min(8.5, Math.max(6.2, titleH * 1.45)));
+        const rowTitle = (_bdMode === 'family_id' ? `${m.name} — ${d.docName}` : `${d.docName} — ${m.name}`) + (d.docNo ? `   |   No: ${d.docNo}` : '');
+        pdf.text(rowTitle, safeLeft + 2.5, rowY + titleH - 1.3);
+
+        const imgY = rowY + titleH + 1;
+        const imgH = Math.max(12, rowH - titleH - 2);
+
+        if (d.frontPhoto && d.backPhoto) {
+          // Left: Front | Right: Back
+          await _drawContainedPdfImage(pdf, d.frontPhoto, safeLeft, imgY, halfW, imgH, '');
+          await _drawContainedPdfImage(pdf, d.backPhoto, safeLeft + halfW + colGap, imgY, halfW, imgH, '');
+        } else if (d.frontPhoto) {
+          await _drawContainedPdfImage(pdf, d.frontPhoto, safeLeft + (safeW - Math.min(halfW * 1.35, safeW)) / 2, imgY, Math.min(halfW * 1.35, safeW), imgH, '');
+        } else if (d.backPhoto) {
+          await _drawContainedPdfImage(pdf, d.backPhoto, safeLeft + (safeW - Math.min(halfW * 1.35, safeW)) / 2, imgY, Math.min(halfW * 1.35, safeW), imgH, '');
+        }
+      }
+
+      const fname = _bdMode === 'family_id'
+        ? `Family_ID_Aadhaar_${picked.length}.pdf`
+        : `${(singleMember ? singleMember.name + '_' : '')}All_Cards_${picked.length}.pdf`.replace(/[^a-z0-9_.-]+/gi, '_');
+      await shareOrDownloadPdf(pdf, fname, !!shouldShare, headerTitle + ' — ' + headerSub);
     }
 
     function openFamMemberAccount(memberId) {
