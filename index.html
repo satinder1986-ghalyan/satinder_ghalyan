@@ -63,7 +63,31 @@
     body { padding-bottom: 96px; }
     body.locked > header, body.locked > main, body.locked > nav { display: none !important; }
     body.tenant-mode > header, body.tenant-mode > main, body.tenant-mode > nav { display: none !important; }
-    body.tenant-mode { padding-bottom: 32px; }
+    body.launcher-mode > header, body.launcher-mode > main, body.launcher-mode > nav { display: none !important; }
+    body.docs-mode > header, body.docs-mode > main, body.docs-mode > nav { display: none !important; }
+    body.tenant-mode, body.launcher-mode, body.docs-mode { padding-bottom: 32px; }
+    .launcher-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
+    .app-tile {
+      background: var(--card); border: 1.5px solid var(--line); border-radius: 24px;
+      padding: 20px 14px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+      cursor: pointer; transition: transform .16s var(--spring), box-shadow .16s; box-shadow: var(--shadow);
+      text-align: center; color: var(--ink);
+    }
+    .app-tile:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(15,23,42,0.12); }
+    .app-tile:active { transform: scale(0.95); }
+    .app-tile img { width: 88px; height: 88px; border-radius: 22px; object-fit: cover; box-shadow: 0 8px 20px rgba(15,23,42,0.18); }
+    .member-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px; }
+    .member-tile {
+      background: var(--card); border: 1.5px solid var(--line); border-radius: 20px;
+      padding: 14px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+      cursor: pointer; transition: transform .14s var(--spring), border-color .14s; box-shadow: var(--shadow);
+      text-align: center; position: relative;
+    }
+    .member-tile:hover { transform: translateY(-2px); border-color: var(--blue); }
+    .member-tile:active { transform: scale(0.95); }
+    .member-avatar { width: 76px; height: 76px; border-radius: 999px; object-fit: cover; border: 2.5px solid var(--blue); background: var(--bg2); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 900; color: var(--blue); }
+    .member-cnt { position: absolute; top: 8px; right: 8px; background: var(--blue); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+    .doc-thumb { width: 100%; height: 120px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); cursor: pointer; background: var(--bg2); }
     .hidden { display: none !important; }
 
     /* High-speed iOS animations */
@@ -333,6 +357,18 @@
       font-size: 12px; font-weight: 700; margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     }
 
+    /* Crisp dark black border on every card in Rent Manager Overview */
+    #tab-overview .card:not(.alarm-card),
+    #tab-overview .kpi,
+    #tab-overview .room-card {
+      border: 2px solid #0F172A !important;
+    }
+    html.dark #tab-overview .card:not(.alarm-card),
+    html.dark #tab-overview .kpi,
+    html.dark #tab-overview .room-card {
+      border: 2px solid #CBD5E1 !important;
+    }
+
     @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 540px) { .g2, .g3 { grid-template-columns: 1fr; } .dock-btn { padding: 5px 6px; } .dock-btn span { font-size: 9px; } .dock-btn i { font-size: 14px; } }
   </style>
@@ -420,6 +456,123 @@
     </div>
   </div>
 
+  <!-- OWNER APP LAUNCHER / MENU -->
+  <div id="appLauncher" class="hidden" style="min-height:100vh;">
+    <div style="position:sticky;top:0;z-index:40;background:var(--card);backdrop-filter:blur(20px);border-bottom:1.5px solid var(--line);padding:12px 16px;">
+      <div style="max-width:960px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <img src="icons/logo-anita-godown.png?v=anita2" alt="Logo" style="width:40px;height:40px;border-radius:11px;flex-shrink:0;">
+          <div style="min-width:0;">
+            <div id="alTitle" style="font-size:16px;font-weight:900;line-height:1.15;">ANITA GODOWN — APP MENU</div>
+            <div id="alSub" style="font-size:11px;font-weight:700;color:var(--mut);">Select software to open</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+          <button type="button" onclick="loadAll(true).then(() => paintLauncherStats())" class="ico-btn sky" title="Sync"><i class="fa-solid fa-rotate"></i></button>
+          <button type="button" onclick="toggleTheme()" class="ico-btn amb" title="Theme"><i class="fa-solid fa-moon"></i></button>
+          <button type="button" onclick="lockApp()" class="btn red sm" style="white-space:nowrap;"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+        </div>
+      </div>
+    </div>
+    <div style="max-width:960px;margin:0 auto;padding:24px 16px 40px;display:flex;flex-direction:column;gap:20px;">
+      <div id="alAlertStrip" class="hidden"></div>
+      <div class="launcher-grid">
+        <button type="button" onclick="openGodownApp()" class="app-tile">
+          <img src="icons/logo-anita-godown.png?v=anita2" alt="Anita Godown">
+          <div>
+            <div style="font-size:15px;font-weight:900;">Anita Godown</div>
+            <div id="alGodownMeta" style="font-size:11px;font-weight:700;color:var(--mut);margin-top:2px;">Rent &amp; Electricity Manager</div>
+          </div>
+        </button>
+        <button type="button" onclick="openDocsApp()" class="app-tile">
+          <img src="icons/logo-docs-vault.png?v=docs1" alt="Documents & Bills">
+          <div>
+            <div style="font-size:15px;font-weight:900;">Documents &amp; Bills</div>
+            <div id="alDocsMeta" style="font-size:11px;font-weight:700;color:var(--mut);margin-top:2px;">Family Docs &amp; Appliances</div>
+          </div>
+        </button>
+        <div class="app-tile" style="border-style:dashed;opacity:0.65;cursor:default;">
+          <div style="width:88px;height:88px;border-radius:22px;background:var(--bg2);border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--mut);"><i class="fa-solid fa-plus"></i></div>
+          <div>
+            <div style="font-size:14px;font-weight:800;color:var(--mut);">More Apps</div>
+            <div style="font-size:11px;font-weight:600;color:var(--mut);margin-top:2px;">Ready to add anytime</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECOND APP: FAMILY DOCUMENTS & HOME APPLIANCES BILLS VAULT -->
+  <div id="docsApp" class="hidden" style="min-height:100vh;">
+    <div style="position:sticky;top:0;z-index:40;background:var(--card);backdrop-filter:blur(20px);border-bottom:1.5px solid var(--line);padding:10px 14px;">
+      <div style="max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <button type="button" onclick="openAppLauncher()" class="btn sm" title="Back to App Menu"><i class="fa-solid fa-grip"></i> Apps</button>
+          <img src="icons/logo-docs-vault.png?v=docs1" alt="Docs" style="width:36px;height:36px;border-radius:10px;flex-shrink:0;">
+          <div style="min-width:0;">
+            <div style="font-size:15px;font-weight:900;line-height:1.15;">Family Documents &amp; Bills</div>
+            <div id="docsHdrSub" style="font-size:11px;font-weight:700;color:var(--mut);">Cloud Synced Vault</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <button type="button" onclick="loadAll(true).then(() => renderDocsApp())" class="ico-btn sky" title="Sync"><i class="fa-solid fa-rotate"></i></button>
+          <button type="button" onclick="toggleTheme()" class="ico-btn amb" title="Theme"><i class="fa-solid fa-moon"></i></button>
+          <button type="button" onclick="lockApp()" class="btn red sm"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="max-width:1080px;margin:0 auto;padding:14px 16px 36px;display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+        <div class="pills">
+          <button type="button" id="docsTabFamily" onclick="switchDocsTab('family')" class="pill active"><i class="fa-solid fa-people-roof"></i> Family Documents</button>
+          <button type="button" id="docsTabAppliances" onclick="switchDocsTab('appliances')" class="pill"><i class="fa-solid fa-plug"></i> Home Appliances Bills</button>
+        </div>
+        <input type="search" id="docsSearch" oninput="renderDocsApp()" class="fx" placeholder="Search member, document, appliance..." style="width:240px;padding:7px 11px;">
+      </div>
+
+      <div id="docsExpiryAlert" class="hidden"></div>
+
+      <!-- FAMILY DOCUMENTS SECTION -->
+      <div id="docsFamilyView" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="famMembersListWrap" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div>
+              <strong style="font-size:15px;"><i class="fa-solid fa-users" style="color:var(--blue);"></i> Family Members</strong>
+              <div style="font-size:11.5px;color:var(--mut);font-weight:600;">Member icon par tap karke uske saare documents dekhein &amp; save karein.</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" onclick="addCustomDocType()" class="btn sm"><i class="fa-solid fa-folder-plus"></i> + Add Document Type</button>
+              <button type="button" onclick="openFamMemberModal()" class="btn pri"><i class="fa-solid fa-user-plus"></i> Add Family Member</button>
+            </div>
+          </div>
+          <div id="famMembersGrid" class="member-grid"></div>
+        </div>
+
+        <div id="famMemberDetailWrap" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div id="famMemberHeaderCard" class="card"></div>
+          <div id="famDocsGrid" class="rooms-grid"></div>
+        </div>
+      </div>
+
+      <!-- HOME APPLIANCES BILLS SECTION -->
+      <div id="docsAppliancesView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="appBillsKpis" class="kpi-grid"></div>
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong style="font-size:15px;"><i class="fa-solid fa-blender-phone" style="color:#0891B2;"></i> Home Appliances Bills &amp; Warranties</strong>
+            <div style="font-size:11.5px;color:var(--mut);font-weight:600;">AC, Fridge, TV, Washing Machine, RO, Geyser bills &amp; warranty cards</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" onclick="addCustomAppType()" class="btn sm"><i class="fa-solid fa-folder-plus"></i> + Add Category</button>
+            <button type="button" onclick="openAppBillModal()" class="btn pri"><i class="fa-solid fa-plus"></i> Add Appliance Bill</button>
+          </div>
+        </div>
+        <div id="appBillsGrid" class="rooms-grid"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- HEADER -->
   <header>
     <div class="hdr-in">
@@ -431,6 +584,7 @@
         </div>
       </div>
       <div class="hdr-acts">
+        <button type="button" onclick="openAppLauncher()" title="Back to App Menu" class="btn sm" style="white-space:nowrap;"><i class="fa-solid fa-grip"></i> Apps</button>
         <input type="search" id="searchBox" placeholder="Search room, tenant, phone..." oninput="renderActiveTab()" class="fx" style="width:210px;padding:7px 11px;">
         <button type="button" id="pwaInstallBtn" onclick="installPwa()" title="Download & Install App" class="btn pri sm hidden"><i class="fa-solid fa-download"></i> Download App</button>
         <button type="button" onclick="openRoomModal()" class="btn pri sm"><i class="fa-solid fa-plus"></i> Add Room</button>
@@ -752,13 +906,13 @@
           </div>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 10px;border:1px dashed var(--line);border-radius:12px;background:var(--bg2);">
             <img id="rmTenantPhotoPreview" alt="Tenant Photo" class="thumb hidden" style="border-radius:999px;">
-            <label class="btn pri sm" style="cursor:pointer;"><i class="fa-solid fa-camera"></i> Tenant Profile Photo (Owner Change/Upload)<input type="file" accept="image/*" onchange="pickCompressedImg(this, d => setRmTenantPhoto(d))" class="hidden"></label>
+            <label class="btn pri sm" style="cursor:pointer;"><i class="fa-solid fa-camera"></i> Tenant Profile Photo (Owner Change/Upload)<input type="file" accept="image/*" onchange="pickDocImg(this, d => setRmTenantPhoto(d))" class="hidden"></label>
             <button type="button" id="rmTenantPhotoClear" onclick="setRmTenantPhoto(null)" class="btn red sm hidden">Remove Tenant Photo</button>
             <span style="font-size:11px;color:var(--mut);font-weight:600;">Tenant sirf 1 baar upload kar sakta hai; change/remove sirf Owner kar sakte hain.</span>
           </div>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
             <img id="rmIdPreview" alt="ID Preview" class="thumb hidden">
-            <label class="btn sm" style="cursor:pointer;"><i class="fa-solid fa-id-card"></i> Upload Aadhaar / ID Photo<input type="file" accept="image/*" onchange="pickCompressedImg(this, d => setRmPhoto(d))" class="hidden"></label>
+            <label class="btn sm" style="cursor:pointer;"><i class="fa-solid fa-id-card"></i> Upload Aadhaar / ID Photo<input type="file" accept="image/*" onchange="pickDocImg(this, d => setRmPhoto(d))" class="hidden"></label>
             <button type="button" id="rmIdClear" onclick="setRmPhoto(null)" class="btn red sm hidden">Remove Photo</button>
           </div>
         </div>
@@ -1169,6 +1323,228 @@
     </div>
   </div>
 
+  <!-- MODAL 10: ADD / EDIT FAMILY MEMBER -->
+  <div id="famMemberModal" class="modal hidden">
+    <div class="sheet">
+      <div class="sheet-hdr">
+        <h3 id="fmTitle">ADD FAMILY MEMBER</h3>
+        <button type="button" onclick="closeModal('famMemberModal')" class="ico-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sheet-body">
+        <input type="hidden" id="fmId">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px;background:var(--bg2);border:1px dashed var(--line);border-radius:16px;">
+          <img id="fmPhotoPreview" alt="Member" class="member-avatar hidden" style="cursor:pointer;" title="Tap to edit photo" onclick="if(STATE.fmPhoto)editExistingDataUrl(STATE.fmPhoto, d => setFmPhoto(d))">
+          <div id="fmPhotoPlaceholder" class="member-avatar"><i class="fa-solid fa-user"></i></div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label class="btn pri sm" style="cursor:pointer;"><i class="fa-solid fa-camera"></i> Photo with Camera / Gallery<input type="file" accept="image/*" capture="user" onchange="pickDocImg(this, d => setFmPhoto(d))" class="hidden"></label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" id="fmPhotoEditBtn" onclick="editExistingDataUrl(STATE.fmPhoto, d => setFmPhoto(d))" class="btn amb sm hidden"><i class="fa-solid fa-wand-magic-sparkles"></i> Edit Photo</button>
+              <button type="button" id="fmPhotoClear" onclick="setFmPhoto(null)" class="btn red sm hidden">Remove Photo</button>
+            </div>
+          </div>
+        </div>
+        <div class="g2">
+          <div><label class="fl" for="fmName">Full Name <i>*</i></label><input id="fmName" class="fx font-bold uppercase" placeholder="e.g. SATINDER"></div>
+          <div><label class="fl" for="fmEmail">Email ID</label><input id="fmEmail" type="email" data-no-caps class="fx" placeholder="example@gmail.com"></div>
+          <div><label class="fl" for="fmDob">Date of Birth</label><input id="fmDob" type="date" class="fx"></div>
+          <div><label class="fl" for="fmBirthTime">Birth Time</label><input id="fmBirthTime" type="time" class="fx"></div>
+        </div>
+        <p id="fmErr" class="fe"></p>
+      </div>
+      <div class="sheet-ftr">
+        <button type="button" id="fmDelBtn" onclick="deleteFamMember()" class="btn red hidden" style="margin-right:auto;">Delete Member</button>
+        <button type="button" onclick="closeModal('famMemberModal')" class="btn">Cancel</button>
+        <button type="button" id="fmSaveBtn" onclick="saveFamMember()" class="btn pri"><i class="fa-solid fa-check"></i> Save Member</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 11: ADD / EDIT FAMILY DOCUMENT -->
+  <div id="famDocModal" class="modal hidden">
+    <div class="sheet wide">
+      <div class="sheet-hdr">
+        <h3 id="fdTitle">ADD DOCUMENT</h3>
+        <button type="button" onclick="closeModal('famDocModal')" class="ico-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sheet-body">
+        <input type="hidden" id="fdId">
+        <input type="hidden" id="fdMemberId">
+        <div class="g2">
+          <div>
+            <label class="fl" for="fdName">Document Name <i>*</i></label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select id="fdName" onchange="$('fdCustomWrap').classList.toggle('hidden', this.value !== 'Other')" class="fx font-bold" style="flex:1;"></select>
+              <button type="button" onclick="addCustomDocType()" class="btn pri sm" style="white-space:nowrap;" title="Add New Document Type"><i class="fa-solid fa-plus"></i> Type</button>
+            </div>
+          </div>
+          <div id="fdCustomWrap" class="hidden">
+            <label class="fl" for="fdCustomName">Custom Document Name <i>*</i></label>
+            <input id="fdCustomName" class="fx font-bold" placeholder="Enter document name">
+          </div>
+          <div>
+            <label class="fl" for="fdFormat">Document Format / Size <i>*</i></label>
+            <select id="fdFormat" class="fx font-bold">
+              <option value="">-- Select Format * --</option>
+              <option value="CARD">Card (ID Card Size)</option>
+              <option value="A4">A4 (Full Page)</option>
+            </select>
+          </div>
+          <div><label class="fl" for="fdDocNo">Document No</label><input id="fdDocNo" data-no-caps class="fx font-bold" placeholder="e.g. 1234 5678 9012"></div>
+          <div><label class="fl" for="fdExpiry">Expiry Date (if any)</label><input id="fdExpiry" type="date" class="fx"></div>
+        </div>
+        <div class="g2">
+          <div class="card" style="background:var(--bg2);padding:10px;display:flex;flex-direction:column;gap:8px;align-items:center;">
+            <strong style="font-size:12px;">Front Photo</strong>
+            <img id="fdFrontPreview" alt="Front" class="doc-thumb hidden" onclick="zoomImage(this.src,'Document Front')">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+              <label class="btn pri sm" style="cursor:pointer;"><i class="fa-solid fa-camera"></i> Camera / Upload<input type="file" accept="image/*" capture="environment" onchange="pickDocImg(this, d => setFdPhoto('front', d))" class="hidden"></label>
+              <button type="button" id="fdFrontClear" onclick="setFdPhoto('front', null)" class="btn red sm hidden">Remove</button>
+            </div>
+          </div>
+          <div class="card" style="background:var(--bg2);padding:10px;display:flex;flex-direction:column;gap:8px;align-items:center;">
+            <strong style="font-size:12px;">Back Photo (Optional)</strong>
+            <img id="fdBackPreview" alt="Back" class="doc-thumb hidden" onclick="zoomImage(this.src,'Document Back')">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+              <label class="btn sm" style="cursor:pointer;"><i class="fa-solid fa-camera"></i> Camera / Upload<input type="file" accept="image/*" capture="environment" onchange="pickDocImg(this, d => setFdPhoto('back', d))" class="hidden"></label>
+              <button type="button" id="fdBackClear" onclick="setFdPhoto('back', null)" class="btn red sm hidden">Remove</button>
+            </div>
+          </div>
+        </div>
+        <div><label class="fl" for="fdNotes">Notes / Remark</label><input id="fdNotes" class="fx" placeholder="Optional..."></div>
+        <p id="fdErr" class="fe"></p>
+      </div>
+      <div class="sheet-ftr">
+        <button type="button" id="fdDelBtn" onclick="deleteFamDoc()" class="btn red hidden" style="margin-right:auto;">Delete Doc</button>
+        <button type="button" onclick="closeModal('famDocModal')" class="btn">Cancel</button>
+        <button type="button" id="fdSaveBtn" onclick="saveFamDoc()" class="btn pri"><i class="fa-solid fa-check"></i> Save Document</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 12: ADD / EDIT HOME APPLIANCE BILL -->
+  <div id="appBillModal" class="modal hidden">
+    <div class="sheet wide">
+      <div class="sheet-hdr">
+        <h3 id="abTitle">ADD APPLIANCE BILL</h3>
+        <button type="button" onclick="closeModal('appBillModal')" class="ico-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sheet-body">
+        <input type="hidden" id="abId">
+        <div class="g3">
+          <div>
+            <label class="fl" for="abName">Appliance <i>*</i></label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select id="abName" class="fx font-bold" style="flex:1;"></select>
+              <button type="button" onclick="addCustomAppType()" class="btn pri sm" style="white-space:nowrap;" title="Add New Appliance Category"><i class="fa-solid fa-plus"></i> Type</button>
+            </div>
+          </div>
+          <div><label class="fl" for="abBrand">Brand / Model</label><input id="abBrand" class="fx" placeholder="e.g. LG 1.5 Ton"></div>
+          <div><label class="fl" for="abDate">Purchase Date <i>*</i></label><input id="abDate" type="date" class="fx"></div>
+          <div><label class="fl" for="abAmount">Bill Amount (₹)</label><input id="abAmount" type="number" min="0" step="1" class="fx font-bold" placeholder="0"></div>
+          <div><label class="fl" for="abWarranty">Warranty Expiry Date</label><input id="abWarranty" type="date" class="fx"></div>
+          <div><label class="fl" for="abSerial">Serial / Invoice No</label><input id="abSerial" data-no-caps class="fx" placeholder="Optional"></div>
+        </div>
+        <div><label class="fl" for="abShop">Shop / Service Helpline</label><input id="abShop" class="fx" placeholder="Shop name or customer care phone"></div>
+        <div class="card" style="background:var(--bg2);padding:10px;display:flex;flex-direction:column;gap:8px;align-items:center;">
+          <strong style="font-size:12px;">Bill / Warranty Card Photo</strong>
+          <img id="abPhotoPreview" alt="Bill Photo" class="doc-thumb hidden" style="max-width:260px;" onclick="zoomImage(this.src,'Appliance Bill')">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+            <label class="btn pri sm" style="cursor:pointer;"><i class="fa-solid fa-camera"></i> Camera / Upload Bill<input type="file" accept="image/*" capture="environment" onchange="pickDocImg(this, d => setAbPhoto(d))" class="hidden"></label>
+            <button type="button" id="abPhotoClear" onclick="setAbPhoto(null)" class="btn red sm hidden">Remove</button>
+          </div>
+        </div>
+        <div><label class="fl" for="abNotes">Notes</label><input id="abNotes" class="fx" placeholder="Optional remarks..."></div>
+        <p id="abErr" class="fe"></p>
+      </div>
+      <div class="sheet-ftr">
+        <button type="button" id="abDelBtn" onclick="deleteAppBill()" class="btn red hidden" style="margin-right:auto;">Delete</button>
+        <button type="button" onclick="closeModal('appBillModal')" class="btn">Cancel</button>
+        <button type="button" id="abSaveBtn" onclick="saveAppBill()" class="btn pri"><i class="fa-solid fa-check"></i> Save Bill</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 13: FULL-SCREEN IMAGE ZOOM & DOWNLOAD -->
+  <div id="imgZoomModal" class="modal hidden" onclick="if(event.target===this)closeModal('imgZoomModal')">
+    <div class="sheet wide" style="max-width:720px;">
+      <div class="sheet-hdr">
+        <h3 id="izTitle">DOCUMENT VIEW</h3>
+        <button type="button" onclick="closeModal('imgZoomModal')" class="ico-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sheet-body" style="align-items:center;">
+        <img id="izImg" alt="Zoomed" style="max-width:100%;max-height:70vh;border-radius:14px;border:1px solid var(--line);object-fit:contain;">
+      </div>
+      <div class="sheet-ftr">
+        <a id="izDownload" download="document.jpg" class="btn pri"><i class="fa-solid fa-download"></i> Download Photo</a>
+        <button type="button" onclick="closeModal('imgZoomModal')" class="btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 14: PHOTO PREVIEW & EDITOR (CROP + ROTATE + BRIGHTNESS + CONTRAST) -->
+  <div id="photoEditorModal" class="modal hidden" style="z-index:85;">
+    <div class="sheet wide" style="max-width:680px;">
+      <div class="sheet-hdr">
+        <h3><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--blue);"></i> EDIT PHOTO &amp; PREVIEW</h3>
+        <button type="button" onclick="cancelPhotoEdit()" class="ico-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sheet-body" style="gap:10px;">
+        <div style="background:#0F172A;border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:220px;max-height:48vh;overflow:hidden;">
+          <canvas id="peCanvas" style="max-width:100%;max-height:42vh;border-radius:8px;display:block;touch-action:none;cursor:crosshair;"></canvas>
+          <div style="font-size:10.5px;color:#94A3B8;font-weight:700;"><i class="fa-solid fa-hand-pointer"></i> Finger / mouse se charo side ya corner drag karke crop &amp; resize karein</div>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+          <button type="button" onclick="applyPhotoPreset(100,100)" class="btn sm">Original</button>
+          <button type="button" onclick="applyPhotoPreset(115,135)" class="btn pri sm"><i class="fa-solid fa-file-lines"></i> Doc Clear</button>
+          <button type="button" onclick="applyPhotoPreset(128,155)" class="btn amb sm"><i class="fa-solid fa-sun"></i> Bright Scan</button>
+          <button type="button" onclick="rotatePhotoEditor(90)" class="btn sm"><i class="fa-solid fa-rotate-right"></i> Rotate 90°</button>
+          <button type="button" onclick="resetPhotoEditor()" class="btn red sm">Reset</button>
+        </div>
+
+        <div class="g2" style="gap:10px;background:var(--bg2);padding:10px 12px;border-radius:14px;border:1px solid var(--line);">
+          <div>
+            <label class="fl" for="peBright" style="display:flex;justify-content:space-between;"><span><i class="fa-solid fa-sun"></i> Brightness</span><b id="peBrightVal">100%</b></label>
+            <input id="peBright" type="range" min="50" max="180" value="100" oninput="renderPhotoEditorPreview()" style="width:100%;">
+          </div>
+          <div>
+            <label class="fl" for="peContrast" style="display:flex;justify-content:space-between;"><span><i class="fa-solid fa-circle-half-stroke"></i> Contrast</span><b id="peContrastVal">100%</b></label>
+            <input id="peContrast" type="range" min="50" max="200" value="100" oninput="renderPhotoEditorPreview()" style="width:100%;">
+          </div>
+        </div>
+
+        <div style="background:var(--bg2);padding:10px 12px;border-radius:14px;border:1px solid var(--line);">
+          <div style="font-size:11.5px;font-weight:800;color:var(--mut);margin-bottom:6px;display:flex;justify-content:space-between;">
+            <span><i class="fa-solid fa-crop-simple"></i> Crop Edges (Trim Outside Box)</span>
+            <button type="button" onclick="resetPhotoCrop()" style="background:none;border:0;color:var(--blue);font-size:11px;font-weight:800;cursor:pointer;padding:0;">Full Image</button>
+          </div>
+          <div class="g2" style="gap:8px;">
+            <div>
+              <label class="fl" for="peCropTop" style="display:flex;justify-content:space-between;"><span>Top</span><b id="peCropTopVal">0%</b></label>
+              <input id="peCropTop" type="range" min="0" max="85" value="0" oninput="clampCropSliders('t');renderPhotoEditorPreview()" style="width:100%;">
+            </div>
+            <div>
+              <label class="fl" for="peCropBottom" style="display:flex;justify-content:space-between;"><span>Bottom</span><b id="peCropBottomVal">0%</b></label>
+              <input id="peCropBottom" type="range" min="0" max="85" value="0" oninput="clampCropSliders('b');renderPhotoEditorPreview()" style="width:100%;">
+            </div>
+            <div>
+              <label class="fl" for="peCropLeft" style="display:flex;justify-content:space-between;"><span>Left</span><b id="peCropLeftVal">0%</b></label>
+              <input id="peCropLeft" type="range" min="0" max="85" value="0" oninput="clampCropSliders('l');renderPhotoEditorPreview()" style="width:100%;">
+            </div>
+            <div>
+              <label class="fl" for="peCropRight" style="display:flex;justify-content:space-between;"><span>Right</span><b id="peCropRightVal">0%</b></label>
+              <input id="peCropRight" type="range" min="0" max="85" value="0" oninput="clampCropSliders('r');renderPhotoEditorPreview()" style="width:100%;">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sheet-ftr">
+        <button type="button" onclick="cancelPhotoEdit()" class="btn">Cancel</button>
+        <button type="button" onclick="confirmPhotoUpload()" class="btn grn"><i class="fa-solid fa-cloud-arrow-up"></i> Upload / Use Photo</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script>
@@ -1221,7 +1597,14 @@
       tenantMonth: curYm(),
       proofShot: null,
       ledgerRoomId: '',
-      loginRole: 'owner'
+      loginRole: 'owner',
+      ownerApp: 'launcher',
+      docsTab: 'family',
+      activeFamMemberId: null,
+      fmPhoto: null,
+      fdFrontPhoto: null,
+      fdBackPhoto: null,
+      abPhoto: null
     };
 
     /* ── THEME & PIN LOCK ──────────────────────────────────────────────── */
@@ -1259,8 +1642,7 @@
           document.body.classList.remove('locked');
           STATE.pinTyped = '';
           paintPinDots();
-          renderActiveTab();
-          setTimeout(() => checkUhbvnAlarm(false), 350);
+          openAppLauncher();
         } else {
           $('pinErr').textContent = 'Wrong PIN. Try again.';
           $('pinCard').classList.remove('shake'); void $('pinCard').offsetWidth; $('pinCard').classList.add('shake');
@@ -1278,11 +1660,75 @@
       STATE.tenantSessionPass = '';
       STATE.tenantServerMode = false;
       STATE.proofShot = null;
-      document.body.classList.remove('tenant-mode');
+      document.body.classList.remove('tenant-mode', 'launcher-mode', 'godown-mode', 'docs-mode');
       $('tenantPortal').classList.add('hidden');
+      $('appLauncher').classList.add('hidden');
+      $('docsApp').classList.add('hidden');
       $('pinGate').classList.remove('hidden'); document.body.classList.add('locked');
+      STATE.ownerApp = 'launcher';
+      STATE.activeFamMemberId = null;
       switchLoginRole('owner');
       if (wasTenantServer) loadAll(false);
+    }
+    function openAppLauncher() {
+      STATE.ownerApp = 'launcher';
+      document.body.classList.remove('locked', 'tenant-mode', 'godown-mode', 'docs-mode');
+      document.body.classList.add('launcher-mode');
+      $('pinGate').classList.add('hidden');
+      $('tenantPortal').classList.add('hidden');
+      $('docsApp').classList.add('hidden');
+      $('appLauncher').classList.remove('hidden');
+      paintLauncherStats();
+    }
+    function openGodownApp() {
+      STATE.ownerApp = 'godown';
+      document.body.classList.remove('locked', 'tenant-mode', 'launcher-mode', 'docs-mode');
+      document.body.classList.add('godown-mode');
+      $('pinGate').classList.add('hidden');
+      $('tenantPortal').classList.add('hidden');
+      $('appLauncher').classList.add('hidden');
+      $('docsApp').classList.add('hidden');
+      renderAll();
+      setTimeout(() => checkUhbvnAlarm(false), 350);
+    }
+    function openDocsApp() {
+      STATE.ownerApp = 'docs';
+      document.body.classList.remove('locked', 'tenant-mode', 'launcher-mode', 'godown-mode');
+      document.body.classList.add('docs-mode');
+      $('pinGate').classList.add('hidden');
+      $('tenantPortal').classList.add('hidden');
+      $('appLauncher').classList.add('hidden');
+      $('docsApp').classList.remove('hidden');
+      renderDocsApp();
+    }
+    function paintLauncherStats() {
+      const alTitle = $('alTitle');
+      if (alTitle) alTitle.textContent = (STATE.settings.buildingName || 'ANITA GODOWN') + ' — APP MENU';
+      const occ = STATE.rooms.filter(r => r.occupied).length;
+      const alGm = $('alGodownMeta');
+      if (alGm) alGm.textContent = `${occ}/${STATE.rooms.length} Rooms · Rent & Bijli`;
+      const fd = getFamilyDocsData();
+      const alDm = $('alDocsMeta');
+      if (alDm) alDm.textContent = `${fd.members.length} Members · ${fd.docs.length} Docs · ${fd.appliances.length} Bills`;
+
+      const alStrip = $('alAlertStrip');
+      if (!alStrip) return;
+      const nextU = getNextUnpaidUhbvnBill();
+      const uDays = nextU ? daysUntilIso(nextU.dueDate) : null;
+      const pendProofs = getPaymentProofs().filter(p => p.status === 'PENDING').length;
+      const expDocs = fd.docs.filter(d => { const dl = daysUntilIso(d.expiryDate); return dl !== null && dl <= 30; }).length;
+      const expWarr = fd.appliances.filter(a => { const dl = daysUntilIso(a.warrantyDate); return dl !== null && dl <= 30; }).length;
+      if (!(pendProofs + expDocs + expWarr + (nextU && uDays <= 7 ? 1 : 0))) {
+        alStrip.className = 'hidden'; alStrip.innerHTML = ''; return;
+      }
+      alStrip.className = 'alert-strip';
+      alStrip.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong style="font-size:12px;"><i class="fa-solid fa-bell" style="color:var(--blue);"></i> Quick Alerts:</strong>
+        ${pendProofs ? `<button type="button" onclick="openGodownApp();openProofsModal()" class="apill red"><i class="fa-solid fa-receipt"></i> Approvals: ${pendProofs}</button>` : ''}
+        ${nextU && uDays <= 7 ? `<button type="button" onclick="openGodownApp();switchTab('meter')" class="apill ${uDays <= 1 ? 'red' : 'amb'}"><i class="fa-solid fa-bolt"></i> UHBVN Due: ${uDays < 0 ? 'Overdue!' : uDays === 0 ? 'TODAY!' : uDays === 1 ? 'TOMORROW!' : uDays + 'd left'}</button>` : ''}
+        ${expDocs ? `<button type="button" onclick="openDocsApp();switchDocsTab('family')" class="apill amb"><i class="fa-solid fa-id-card"></i> Docs Expiring: ${expDocs}</button>` : ''}
+        ${expWarr ? `<button type="button" onclick="openDocsApp();switchDocsTab('appliances')" class="apill ind"><i class="fa-solid fa-shield-halved"></i> Warranties Expiring: ${expWarr}</button>` : ''}
+      </div>`;
     }
     function switchLoginRole(role) {
       STATE.loginRole = role === 'tenant' ? 'tenant' : 'owner';
@@ -1479,7 +1925,7 @@
             <div style="font-size:11.5px;color:var(--mut);font-weight:600;">Apni passport / selfie photo upload karein. <b>Ek baar save hone ke baad aap khud change nahi kar payenge</b> — sirf Owner change/remove kar sakte hain.</div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
               <img id="tpMyPhotoPreview" alt="Preview" class="thumb hidden" style="border-radius:999px;">
-              <label class="btn sm" style="cursor:pointer;"><i class="fa-solid fa-camera"></i> Choose Photo<input type="file" accept="image/*" capture="user" onchange="pickCompressedImg(this, d => setTpPendingPhoto(d))" class="hidden"></label>
+              <label class="btn sm" style="cursor:pointer;"><i class="fa-solid fa-camera"></i> Choose Photo<input type="file" accept="image/*" capture="user" onchange="pickDocImg(this, d => setTpPendingPhoto(d))" class="hidden"></label>
               <button type="button" id="tpMyPhotoSaveBtn" onclick="saveTenantOwnPhotoOnce()" class="btn grn sm hidden"><i class="fa-solid fa-check"></i> Save My Photo</button>
             </div>
           </div>`;
@@ -3589,6 +4035,760 @@
     }
 
     function closeModal(id) { $(id).classList.add('hidden'); }
+
+    /* ── SECOND APP: FAMILY DOCUMENTS & HOME APPLIANCES BILLS VAULT ────── */
+    const DEFAULT_DOC_TYPES = [
+      'Aadhaar Card', 'PAN Card', 'Passport', 'Driving Licence', 'Voter ID Card',
+      'Birth Certificate', 'Ration Card', 'ABHA / Health Card', '10th Marksheet',
+      '12th Marksheet', 'Graduation / Degree', 'Marriage Certificate',
+      'Bank Passbook / Cheque', 'Insurance Policy', 'Property / Registry',
+      'Vehicle RC', 'PUC / Pollution'
+    ];
+    const DEFAULT_APP_TYPES = [
+      'AC (Air Conditioner)', 'Refrigerator / Fridge', 'Washing Machine', 'LED TV',
+      'RO / Water Purifier', 'Geyser', 'Cooler', 'Ceiling Fan',
+      'Inverter / Battery', 'Microwave / Oven', 'Mixer / Grinder',
+      'Laptop / Mobile', 'CCTV Camera', 'Water Motor / Pump', 'Other Appliance'
+    ];
+
+    function getFamilyDocsData() {
+      const fd = (STATE.settings && STATE.settings.extra && STATE.settings.extra.familyDocs) || {};
+      return {
+        members: Array.isArray(fd.members) ? fd.members : [],
+        docs: Array.isArray(fd.docs) ? fd.docs : [],
+        appliances: Array.isArray(fd.appliances) ? fd.appliances : [],
+        customDocTypes: Array.isArray(fd.customDocTypes) ? fd.customDocTypes : [],
+        customAppTypes: Array.isArray(fd.customAppTypes) ? fd.customAppTypes : []
+      };
+    }
+    async function saveFamilyDocsData(nextFd) {
+      const prev = getFamilyDocsData();
+      const merged = {
+        members: nextFd.members != null ? nextFd.members : prev.members,
+        docs: nextFd.docs != null ? nextFd.docs : prev.docs,
+        appliances: nextFd.appliances != null ? nextFd.appliances : prev.appliances,
+        customDocTypes: nextFd.customDocTypes != null ? nextFd.customDocTypes : prev.customDocTypes,
+        customAppTypes: nextFd.customAppTypes != null ? nextFd.customAppTypes : prev.customAppTypes
+      };
+      const extra = Object.assign({}, STATE.settings.extra || {}, { familyDocs: merged });
+      const next = Object.assign({}, STATE.settings, { extra });
+      if (!STATE.nomig && !STATE.offline) await rpc('rent_settings_save', { p_row: next });
+      STATE.settings = next;
+      saveOfflineSnapshot();
+    }
+    function populateDocTypeSelect(selectedVal) {
+      const fd = getFamilyDocsData();
+      const all = Array.from(new Set(DEFAULT_DOC_TYPES.concat(fd.customDocTypes)));
+      const sel = $('fdName');
+      if (!sel) return;
+      sel.innerHTML = all.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('') + `<option value="Other">Other (Custom)</option>`;
+      if (selectedVal && all.includes(selectedVal)) {
+        sel.value = selectedVal;
+        $('fdCustomWrap').classList.add('hidden');
+        $('fdCustomName').value = '';
+      } else if (selectedVal) {
+        sel.value = 'Other';
+        $('fdCustomWrap').classList.remove('hidden');
+        $('fdCustomName').value = selectedVal;
+      } else {
+        sel.value = 'Aadhaar Card';
+        $('fdCustomWrap').classList.add('hidden');
+        $('fdCustomName').value = '';
+      }
+    }
+    async function addCustomDocType() {
+      const val = (prompt('Naya Document Type likhein (e.g. Gas Connection, E-Shram Card, Domicile):') || '').trim();
+      if (!val) return;
+      const fd = getFamilyDocsData();
+      const exists = DEFAULT_DOC_TYPES.concat(fd.customDocTypes).some(x => x.toLowerCase() === val.toLowerCase());
+      if (!exists) {
+        const nextTypes = fd.customDocTypes.concat([val]);
+        await saveFamilyDocsData({ customDocTypes: nextTypes });
+        toast(`Document Type "${val}" added!`);
+      }
+      populateDocTypeSelect(val);
+    }
+    function populateAppTypeSelect(selectedVal) {
+      const fd = getFamilyDocsData();
+      const all = Array.from(new Set(DEFAULT_APP_TYPES.concat(fd.customAppTypes)));
+      const sel = $('abName');
+      if (!sel) return;
+      sel.innerHTML = all.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+      if (selectedVal && all.includes(selectedVal)) sel.value = selectedVal;
+      else sel.value = all[0];
+    }
+    async function addCustomAppType() {
+      const val = (prompt('Nayi Appliance Category likhein (e.g. Chimney, Solar Panel, Induction):') || '').trim();
+      if (!val) return;
+      const fd = getFamilyDocsData();
+      const exists = DEFAULT_APP_TYPES.concat(fd.customAppTypes).some(x => x.toLowerCase() === val.toLowerCase());
+      if (!exists) {
+        const nextTypes = fd.customAppTypes.concat([val]);
+        await saveFamilyDocsData({ customAppTypes: nextTypes });
+        toast(`Category "${val}" added!`);
+      }
+      populateAppTypeSelect(val);
+    }
+
+    /* ── PHOTO PREVIEW & EDITOR (CROP + ROTATE + BRIGHTNESS + CONTRAST) ── */
+    let _peImg = null, _peRotation = 0, _peCallback = null;
+    function editExistingDataUrl(dataUrl, cb) {
+      if (!dataUrl) return;
+      const img = new Image();
+      img.onload = () => {
+        _peImg = img;
+        _peRotation = 0;
+        _peCallback = cb;
+        $('peBright').value = 100;
+        $('peContrast').value = 100;
+        $('peCropTop').value = 0;
+        $('peCropBottom').value = 0;
+        $('peCropLeft').value = 0;
+        $('peCropRight').value = 0;
+        $('photoEditorModal').classList.remove('hidden');
+        renderPhotoEditorPreview();
+      };
+      img.src = dataUrl;
+    }
+    function pickDocImg(input, cb) {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => editExistingDataUrl(rd.result, cb);
+      rd.readAsDataURL(f);
+      input.value = '';
+    }
+    function applyPhotoPreset(bright, contrast) {
+      $('peBright').value = bright;
+      $('peContrast').value = contrast;
+      renderPhotoEditorPreview();
+    }
+    function rotatePhotoEditor(deg) {
+      _peRotation = (_peRotation + deg) % 360;
+      renderPhotoEditorPreview();
+    }
+    function resetPhotoCrop() {
+      $('peCropTop').value = 0; $('peCropBottom').value = 0;
+      $('peCropLeft').value = 0; $('peCropRight').value = 0;
+      renderPhotoEditorPreview();
+    }
+    function resetPhotoEditor() {
+      _peRotation = 0;
+      $('peBright').value = 100; $('peContrast').value = 100;
+      resetPhotoCrop();
+    }
+    function _getRotatedSourceCanvas() {
+      const sw = _peImg.naturalWidth || _peImg.width;
+      const sh = _peImg.naturalHeight || _peImg.height;
+      const maxDim = 1000;
+      const sc = Math.min(1, maxDim / Math.max(sw, sh));
+      const dw = Math.round(sw * sc), dh = Math.round(sh * sc);
+      const swap = (_peRotation === 90 || _peRotation === 270);
+      const c = document.createElement('canvas');
+      c.width = swap ? dh : dw;
+      c.height = swap ? dw : dh;
+      const ctx = c.getContext('2d');
+      ctx.filter = `brightness(${$('peBright').value}%) contrast(${$('peContrast').value}%)`;
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(_peRotation * Math.PI / 180);
+      ctx.drawImage(_peImg, -dw / 2, -dh / 2, dw, dh);
+      return c;
+    }
+    function renderPhotoEditorPreview() {
+      if (!_peImg) return;
+      const br = parseInt($('peBright').value, 10) || 100;
+      const ct = parseInt($('peContrast').value, 10) || 100;
+      const top = parseInt($('peCropTop').value, 10) || 0;
+      const bot = parseInt($('peCropBottom').value, 10) || 0;
+      const lft = parseInt($('peCropLeft').value, 10) || 0;
+      const rgt = parseInt($('peCropRight').value, 10) || 0;
+      $('peBrightVal').textContent = br + '%';
+      $('peContrastVal').textContent = ct + '%';
+      $('peCropTopVal').textContent = top + '%';
+      $('peCropBottomVal').textContent = bot + '%';
+      $('peCropLeftVal').textContent = lft + '%';
+      $('peCropRightVal').textContent = rgt + '%';
+
+      const src = _getRotatedSourceCanvas();
+      const canvas = $('peCanvas');
+      canvas.width = src.width;
+      canvas.height = src.height;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(src, 0, 0);
+
+      // Visual crop overlay with rule-of-thirds + touch-friendly corner & edge handles
+      const cx = Math.round(canvas.width * (lft / 100));
+      const cy = Math.round(canvas.height * (top / 100));
+      const cw = Math.max(10, Math.round(canvas.width * (1 - (lft + rgt) / 100)));
+      const ch = Math.max(10, Math.round(canvas.height * (1 - (top + bot) / 100)));
+
+      if (top > 0 || bot > 0 || lft > 0 || rgt > 0) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+        ctx.fillRect(0, 0, canvas.width, cy);
+        ctx.fillRect(0, cy + ch, canvas.width, canvas.height - (cy + ch));
+        ctx.fillRect(0, cy, cx, ch);
+        ctx.fillRect(cx + cw, cy, canvas.width - (cx + cw), ch);
+      }
+      // Subtle rule-of-thirds grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = Math.max(1, Math.round(canvas.width * 0.002));
+      ctx.beginPath();
+      ctx.moveTo(cx + cw / 3, cy); ctx.lineTo(cx + cw / 3, cy + ch);
+      ctx.moveTo(cx + (cw * 2) / 3, cy); ctx.lineTo(cx + (cw * 2) / 3, cy + ch);
+      ctx.moveTo(cx, cy + ch / 3); ctx.lineTo(cx + cw, cy + ch / 3);
+      ctx.moveTo(cx, cy + (ch * 2) / 3); ctx.lineTo(cx + cw, cy + (ch * 2) / 3);
+      ctx.stroke();
+
+      // Main border
+      const bw = Math.max(3, Math.round(canvas.width * 0.006));
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = bw;
+      ctx.strokeRect(cx, cy, cw, ch);
+
+      // Large crisp touch handles (4 corners + 4 side pills)
+      const hr = Math.max(10, Math.round(Math.min(canvas.width, canvas.height) * 0.028));
+      const corners = [[cx, cy], [cx + cw, cy], [cx, cy + ch], [cx + cw, cy + ch]];
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#0284C7';
+      ctx.lineWidth = Math.max(2, Math.round(bw * 0.8));
+      for (const [hx, hy] of corners) {
+        ctx.beginPath();
+        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      const edgePill = Math.max(16, Math.round(hr * 2.1));
+      const edgeThk = Math.max(6, Math.round(hr * 0.65));
+      ctx.fillStyle = '#38BDF8';
+      // Top & Bottom bars
+      ctx.fillRect(cx + cw / 2 - edgePill / 2, cy - edgeThk / 2, edgePill, edgeThk);
+      ctx.fillRect(cx + cw / 2 - edgePill / 2, cy + ch - edgeThk / 2, edgePill, edgeThk);
+      // Left & Right bars
+      ctx.fillRect(cx - edgeThk / 2, cy + ch / 2 - edgePill / 2, edgeThk, edgePill);
+      ctx.fillRect(cx + cw - edgeThk / 2, cy + ch / 2 - edgePill / 2, edgeThk, edgePill);
+    }
+
+    function clampCropSliders(changed) {
+      const minSpan = 10;
+      let t = parseInt($('peCropTop').value, 10) || 0;
+      let b = parseInt($('peCropBottom').value, 10) || 0;
+      let l = parseInt($('peCropLeft').value, 10) || 0;
+      let r = parseInt($('peCropRight').value, 10) || 0;
+      if (t + b > 100 - minSpan) {
+        if (changed === 't') t = 100 - minSpan - b;
+        else b = 100 - minSpan - t;
+      }
+      if (l + r > 100 - minSpan) {
+        if (changed === 'l') l = 100 - minSpan - r;
+        else r = 100 - minSpan - l;
+      }
+      $('peCropTop').value = Math.max(0, t);
+      $('peCropBottom').value = Math.max(0, b);
+      $('peCropLeft').value = Math.max(0, l);
+      $('peCropRight').value = Math.max(0, r);
+    }
+
+    /* ── TOUCH & MOUSE DRAG CROP HANDLES ON #peCanvas ──────────────────── */
+    let _peDrag = null;
+    function _peCanvasPt(e) {
+      const c = $('peCanvas');
+      const rect = c.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * c.width,
+        y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * c.height,
+        w: c.width,
+        h: c.height
+      };
+    }
+    function _peHitMode(pt) {
+      const top = (parseInt($('peCropTop').value, 10) || 0) / 100;
+      const bot = (parseInt($('peCropBottom').value, 10) || 0) / 100;
+      const lft = (parseInt($('peCropLeft').value, 10) || 0) / 100;
+      const rgt = (parseInt($('peCropRight').value, 10) || 0) / 100;
+      const x1 = lft * pt.w, x2 = (1 - rgt) * pt.w;
+      const y1 = top * pt.h, y2 = (1 - bot) * pt.h;
+      const hit = Math.max(36, Math.min(pt.w, pt.h) * 0.09);
+      const nearL = Math.abs(pt.x - x1) <= hit;
+      const nearR = Math.abs(pt.x - x2) <= hit;
+      const nearT = Math.abs(pt.y - y1) <= hit;
+      const nearB = Math.abs(pt.y - y2) <= hit;
+      if (nearT && nearL) return 'tl';
+      if (nearT && nearR) return 'tr';
+      if (nearB && nearL) return 'bl';
+      if (nearB && nearR) return 'br';
+      if (nearT && pt.x >= x1 && pt.x <= x2) return 't';
+      if (nearB && pt.x >= x1 && pt.x <= x2) return 'b';
+      if (nearL && pt.y >= y1 && pt.y <= y2) return 'l';
+      if (nearR && pt.y >= y1 && pt.y <= y2) return 'r';
+      if (pt.x > x1 && pt.x < x2 && pt.y > y1 && pt.y < y2) return 'move';
+      return null;
+    }
+    (function bindPeTouchCrop() {
+      const c = $('peCanvas');
+      if (!c) return;
+      c.addEventListener('pointerdown', e => {
+        if (!_peImg) return;
+        const pt = _peCanvasPt(e);
+        const mode = _peHitMode(pt);
+        if (!mode) return;
+        e.preventDefault();
+        try { c.setPointerCapture(e.pointerId); } catch (err) {}
+        _peDrag = {
+          mode,
+          startX: pt.x, startY: pt.y,
+          startTop: parseInt($('peCropTop').value, 10) || 0,
+          startBot: parseInt($('peCropBottom').value, 10) || 0,
+          startLft: parseInt($('peCropLeft').value, 10) || 0,
+          startRgt: parseInt($('peCropRight').value, 10) || 0
+        };
+      });
+      c.addEventListener('pointermove', e => {
+        if (!_peImg) return;
+        const pt = _peCanvasPt(e);
+        if (!_peDrag) {
+          const m = _peHitMode(pt);
+          const cur = { tl:'nwse-resize', br:'nwse-resize', tr:'nesw-resize', bl:'nesw-resize', t:'ns-resize', b:'ns-resize', l:'ew-resize', r:'ew-resize', move:'move' };
+          c.style.cursor = cur[m] || 'crosshair';
+          return;
+        }
+        e.preventDefault();
+        const dxPct = ((pt.x - _peDrag.startX) / Math.max(1, pt.w)) * 100;
+        const dyPct = ((pt.y - _peDrag.startY) / Math.max(1, pt.h)) * 100;
+        const minSpan = 10;
+        let t = _peDrag.startTop, b = _peDrag.startBot, l = _peDrag.startLft, r = _peDrag.startRgt;
+        const m = _peDrag.mode;
+        if (m === 'move') {
+          const wPct = 100 - l - r;
+          const hPct = 100 - t - b;
+          l = Math.max(0, Math.min(100 - wPct, l + dxPct));
+          r = 100 - wPct - l;
+          t = Math.max(0, Math.min(100 - hPct, t + dyPct));
+          b = 100 - hPct - t;
+        } else {
+          if (m.includes('t')) t = Math.max(0, Math.min(100 - minSpan - b, t + dyPct));
+          if (m.includes('b')) b = Math.max(0, Math.min(100 - minSpan - t, b - dyPct));
+          if (m.includes('l')) l = Math.max(0, Math.min(100 - minSpan - r, l + dxPct));
+          if (m.includes('r')) r = Math.max(0, Math.min(100 - minSpan - l, r - dxPct));
+        }
+        $('peCropTop').value = Math.round(t);
+        $('peCropBottom').value = Math.round(b);
+        $('peCropLeft').value = Math.round(l);
+        $('peCropRight').value = Math.round(r);
+        renderPhotoEditorPreview();
+      });
+      const endDrag = () => { _peDrag = null; };
+      c.addEventListener('pointerup', endDrag);
+      c.addEventListener('pointercancel', endDrag);
+    })();
+    function confirmPhotoUpload() {
+      if (!_peImg || !_peCallback) { cancelPhotoEdit(); return; }
+      const top = parseInt($('peCropTop').value, 10) || 0;
+      const bot = parseInt($('peCropBottom').value, 10) || 0;
+      const lft = parseInt($('peCropLeft').value, 10) || 0;
+      const rgt = parseInt($('peCropRight').value, 10) || 0;
+      const src = _getRotatedSourceCanvas();
+      const sx = Math.round(src.width * (lft / 100));
+      const sy = Math.round(src.height * (top / 100));
+      const sw = Math.max(20, Math.round(src.width * (1 - (lft + rgt) / 100)));
+      const sh = Math.max(20, Math.round(src.height * (1 - (top + bot) / 100)));
+      const maxOut = 820;
+      const sc = Math.min(1, maxOut / Math.max(sw, sh));
+      const out = document.createElement('canvas');
+      out.width = Math.round(sw * sc);
+      out.height = Math.round(sh * sc);
+      out.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, out.width, out.height);
+      const dataUrl = out.toDataURL('image/jpeg', 0.68);
+      const cb = _peCallback;
+      _peImg = null; _peCallback = null;
+      closeModal('photoEditorModal');
+      cb(dataUrl);
+      toast('Edited photo ready! Save karke cloud me store karein.');
+    }
+    function cancelPhotoEdit() {
+      _peImg = null; _peCallback = null;
+      closeModal('photoEditorModal');
+    }
+    function zoomImage(src, title) {
+      if (!src) return;
+      $('izTitle').textContent = title || 'DOCUMENT VIEW';
+      $('izImg').src = src;
+      const a = $('izDownload');
+      a.href = src;
+      a.download = String(title || 'document').replace(/[^a-z0-9]+/gi, '_') + '.jpg';
+      $('imgZoomModal').classList.remove('hidden');
+    }
+    function copyDocNo(txt) {
+      if (!txt) return;
+      try { navigator.clipboard.writeText(txt); toast('Copied: ' + txt); }
+      catch (e) { toast(txt); }
+    }
+    function switchDocsTab(tab) {
+      STATE.docsTab = tab === 'appliances' ? 'appliances' : 'family';
+      const isApp = STATE.docsTab === 'appliances';
+      $('docsTabFamily').classList.toggle('active', !isApp);
+      $('docsTabAppliances').classList.toggle('active', isApp);
+      $('docsFamilyView').classList.toggle('hidden', isApp);
+      $('docsAppliancesView').classList.toggle('hidden', !isApp);
+      renderDocsApp();
+    }
+    function expiryBadgeHtml(iso, labelPrefix) {
+      if (!iso) return '';
+      const dl = daysUntilIso(iso);
+      if (dl === null) return '';
+      const pre = labelPrefix || 'Exp';
+      if (dl < 0) return `<span class="badge b-over">${pre}: Expired (${esc(dmy(iso))})</span>`;
+      if (dl <= 30) return `<span class="badge b-due">${pre}: ${dl}d left (${esc(dmy(iso))})</span>`;
+      return `<span class="badge b-paid">${pre}: ${esc(dmy(iso))}</span>`;
+    }
+    function renderDocsApp() {
+      const fd = getFamilyDocsData();
+      const sub = $('docsHdrSub');
+      if (sub) sub.textContent = `${fd.members.length} Members · ${fd.docs.length} Docs · ${fd.appliances.length} Appliance Bills`;
+
+      // Expiry alert strip inside Docs app
+      const expDocs = fd.docs.filter(d => { const dl = daysUntilIso(d.expiryDate); return dl !== null && dl <= 30; });
+      const expApps = fd.appliances.filter(a => { const dl = daysUntilIso(a.warrantyDate); return dl !== null && dl <= 30; });
+      const alBox = $('docsExpiryAlert');
+      if (expDocs.length || expApps.length) {
+        alBox.className = 'alert-strip';
+        alBox.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
+          <strong><i class="fa-solid fa-triangle-exclamation" style="color:var(--amber);"></i> Expiry Alerts:</strong>
+          ${expDocs.length ? `<span class="apill red">${expDocs.length} Document(s) expiring / expired</span>` : ''}
+          ${expApps.length ? `<span class="apill amb">${expApps.length} Warranty expiring / expired</span>` : ''}
+        </div>`;
+      } else {
+        alBox.className = 'hidden'; alBox.innerHTML = '';
+      }
+
+      if (STATE.docsTab === 'appliances') renderApplianceBills();
+      else renderFamilyDocsSection();
+    }
+
+    /* ── FAMILY MEMBERS & DOCUMENTS ────────────────────────────────────── */
+    function renderFamilyDocsSection() {
+      const fd = getFamilyDocsData();
+      const q = ($('docsSearch').value || '').trim().toLowerCase();
+      const listWrap = $('famMembersListWrap');
+      const detWrap = $('famMemberDetailWrap');
+
+      if (!STATE.activeFamMemberId) {
+        listWrap.classList.remove('hidden');
+        detWrap.classList.add('hidden');
+        const members = fd.members.filter(m => !q || [m.name, m.email].join(' ').toLowerCase().includes(q) || fd.docs.some(d => d.memberId === m.id && [d.docName, d.docNo].join(' ').toLowerCase().includes(q)));
+        $('famMembersGrid').innerHTML = members.map(m => {
+          const cnt = fd.docs.filter(d => d.memberId === m.id).length;
+          const initial = (m.name || 'M').trim().charAt(0).toUpperCase();
+          return `<button type="button" onclick="openFamMemberAccount('${esc(m.id)}')" class="member-tile" style="border:1.5px solid var(--line);">
+            <span class="member-cnt">${cnt} ${cnt === 1 ? 'doc' : 'docs'}</span>
+            ${m.photo ? `<img src="${esc(m.photo)}" alt="${esc(m.name)}" class="member-avatar">` : `<div class="member-avatar">${esc(initial)}</div>`}
+            <div style="font-size:13px;font-weight:900;color:var(--ink);line-height:1.2;">${esc(m.name)}</div>
+            ${m.dob ? `<div style="font-size:10.5px;color:var(--mut);font-weight:700;">DOB: ${esc(dmy(m.dob))}</div>` : ''}
+          </button>`;
+        }).join('') + `<button type="button" onclick="openFamMemberModal()" class="member-tile" style="border-style:dashed;background:var(--bg2);">
+          <div class="member-avatar" style="border-style:dashed;background:transparent;"><i class="fa-solid fa-plus"></i></div>
+          <div style="font-size:12.5px;font-weight:800;color:var(--blue);">Add Member</div>
+        </button>`;
+        return;
+      }
+
+      const m = fd.members.find(x => x.id === STATE.activeFamMemberId);
+      if (!m) { STATE.activeFamMemberId = null; renderFamilyDocsSection(); return; }
+      listWrap.classList.add('hidden');
+      detWrap.classList.remove('hidden');
+
+      const initial = (m.name || 'M').trim().charAt(0).toUpperCase();
+      $('famMemberHeaderCard').innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            ${m.photo ? `<img src="${esc(m.photo)}" onclick="zoomImage(this.src,'${esc(m.name)}')" alt="${esc(m.name)}" class="member-avatar" style="width:68px;height:68px;cursor:pointer;">` : `<div class="member-avatar" style="width:68px;height:68px;">${esc(initial)}</div>`}
+            <div>
+              <div style="font-size:17px;font-weight:900;">${esc(m.name)}</div>
+              <div style="font-size:12px;color:var(--mut);font-weight:700;">
+                ${m.dob ? `DOB: <b>${esc(dmy(m.dob))}</b>` : ''}${m.birthTime ? ` · Time: <b>${esc(m.birthTime)}</b>` : ''}
+              </div>
+              ${m.email ? `<div style="font-size:11.5px;color:var(--blue);font-weight:700;">${esc(m.email)}</div>` : ''}
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" onclick="STATE.activeFamMemberId=null;renderFamilyDocsSection()" class="btn sm">← All Members</button>
+            <button type="button" onclick="openFamMemberModal('${esc(m.id)}')" class="btn sm"><i class="fa-solid fa-pen"></i> Edit Member</button>
+            <button type="button" onclick="openFamDocModal('${esc(m.id)}')" class="btn pri sm"><i class="fa-solid fa-plus"></i> Add Document</button>
+          </div>
+        </div>`;
+
+      const docs = fd.docs.filter(d => d.memberId === m.id && (!q || [d.docName, d.docNo, d.notes].join(' ').toLowerCase().includes(q)));
+      $('famDocsGrid').innerHTML = docs.map(d => `
+        <div class="room-card">
+          <div class="room-top">
+            <span class="room-no" style="font-size:14px;"><i class="fa-solid fa-id-card" style="color:var(--blue);"></i> ${esc(d.docName)}</span>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+              ${d.docFormat ? `<span class="badge ${d.docFormat === 'A4' ? 'b-part' : 'b-due'}">${esc(d.docFormat)}</span>` : ''}
+              ${expiryBadgeHtml(d.expiryDate, 'Exp')}
+            </div>
+          </div>
+          <div class="room-body">
+            ${d.docNo ? `<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg2);padding:6px 10px;border-radius:10px;border:1px solid var(--line);">
+              <span style="font-size:13px;font-weight:900;letter-spacing:.03em;">${esc(d.docNo)}</span>
+              <button type="button" onclick="copyDocNo('${esc(d.docNo)}')" class="btn sm" style="padding:3px 8px;font-size:11px;"><i class="fa-regular fa-copy"></i> Copy</button>
+            </div>` : ''}
+            <div class="g2" style="gap:8px;">
+              ${d.frontPhoto ? `<div><div style="font-size:10px;font-weight:800;color:var(--mut);margin-bottom:2px;">FRONT</div><img src="${esc(d.frontPhoto)}" onclick="zoomImage(this.src,'${esc(m.name + ' - ' + d.docName + ' Front')}')" class="doc-thumb" alt="Front"></div>` : ''}
+              ${d.backPhoto ? `<div><div style="font-size:10px;font-weight:800;color:var(--mut);margin-bottom:2px;">BACK</div><img src="${esc(d.backPhoto)}" onclick="zoomImage(this.src,'${esc(m.name + ' - ' + d.docName + ' Back')}')" class="doc-thumb" alt="Back"></div>` : ''}
+            </div>
+            ${d.notes ? `<div style="font-size:11.5px;color:var(--mut);">${esc(d.notes)}</div>` : ''}
+          </div>
+          <div class="room-acts">
+            <button type="button" onclick="openFamDocModal('${esc(m.id)}','${esc(d.id)}')" class="btn sm"><i class="fa-solid fa-pen"></i> Edit</button>
+            ${d.frontPhoto ? `<a href="${esc(d.frontPhoto)}" download="${esc((m.name + '_' + d.docName + '_front').replace(/\s+/g,'_'))}.jpg" class="btn pri sm"><i class="fa-solid fa-download"></i> Front</a>` : ''}
+            ${d.backPhoto ? `<a href="${esc(d.backPhoto)}" download="${esc((m.name + '_' + d.docName + '_back').replace(/\s+/g,'_'))}.jpg" class="btn sm"><i class="fa-solid fa-download"></i> Back</a>` : ''}
+            <button type="button" onclick="deleteFamDocById('${esc(d.id)}')" class="btn red sm"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>`).join('') || `<div class="card" style="grid-column:1/-1;text-align:center;padding:28px;">
+          <div style="font-weight:800;color:var(--mut);margin-bottom:10px;">Abhi koi document save nahi hua hai.</div>
+          <button type="button" onclick="openFamDocModal('${esc(m.id)}')" class="btn pri"><i class="fa-solid fa-plus"></i> Add First Document</button>
+        </div>`;
+    }
+    function openFamMemberAccount(memberId) {
+      STATE.activeFamMemberId = memberId;
+      renderFamilyDocsSection();
+    }
+    function setFmPhoto(dataUrl) {
+      STATE.fmPhoto = dataUrl || null;
+      $('fmPhotoPreview').src = STATE.fmPhoto || '';
+      $('fmPhotoPreview').classList.toggle('hidden', !STATE.fmPhoto);
+      $('fmPhotoPlaceholder').classList.toggle('hidden', !!STATE.fmPhoto);
+      $('fmPhotoClear').classList.toggle('hidden', !STATE.fmPhoto);
+      const eb = $('fmPhotoEditBtn'); if (eb) eb.classList.toggle('hidden', !STATE.fmPhoto);
+    }
+    function openFamMemberModal(id) {
+      const fd = getFamilyDocsData();
+      const m = id ? fd.members.find(x => x.id === id) : null;
+      $('fmId').value = m ? m.id : '';
+      $('fmTitle').textContent = m ? 'EDIT FAMILY MEMBER' : 'ADD FAMILY MEMBER';
+      $('fmName').value = m ? m.name : '';
+      $('fmDob').value = m ? (m.dob || '') : '';
+      $('fmBirthTime').value = m ? (m.birthTime || '') : '';
+      $('fmEmail').value = m ? (m.email || '') : '';
+      setFmPhoto(m ? m.photo : null);
+      $('fmDelBtn').classList.toggle('hidden', !m);
+      $('fmErr').textContent = '';
+      $('famMemberModal').classList.remove('hidden');
+    }
+    async function saveFamMember() {
+      const name = $('fmName').value.trim().toUpperCase();
+      if (!name) { $('fmErr').textContent = 'Member Name required.'; return; }
+      const id = $('fmId').value || ('fm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5));
+      const isNew = !$('fmId').value;
+      const fd = getFamilyDocsData();
+      const entry = {
+        id, name,
+        dob: ($('fmDob').value || '').trim(),
+        birthTime: ($('fmBirthTime').value || '').trim(),
+        email: $('fmEmail').value.trim(),
+        photo: STATE.fmPhoto,
+        createdAt: new Date().toISOString()
+      };
+      const members = fd.members.filter(x => x.id !== id).concat([entry]);
+      $('fmSaveBtn').disabled = true;
+      try {
+        await saveFamilyDocsData({ members, docs: fd.docs, appliances: fd.appliances });
+        closeModal('famMemberModal');
+        toast(isNew ? `${name} added! Ab documents add karein.` : `${name} updated`);
+        if (isNew) STATE.activeFamMemberId = id;
+        renderDocsApp();
+      } catch (e) { $('fmErr').textContent = e.message; }
+      finally { $('fmSaveBtn').disabled = false; }
+    }
+    async function deleteFamMember() {
+      const id = $('fmId').value;
+      if (!id || !confirm('Delete this family member AND all their documents?')) return;
+      const fd = getFamilyDocsData();
+      await saveFamilyDocsData({
+        members: fd.members.filter(x => x.id !== id),
+        docs: fd.docs.filter(d => d.memberId !== id),
+        appliances: fd.appliances
+      });
+      STATE.activeFamMemberId = null;
+      closeModal('famMemberModal');
+      toast('Member deleted');
+      renderDocsApp();
+    }
+
+    function setFdPhoto(side, dataUrl) {
+      if (side === 'front') {
+        STATE.fdFrontPhoto = dataUrl || null;
+        $('fdFrontPreview').src = STATE.fdFrontPhoto || '';
+        $('fdFrontPreview').classList.toggle('hidden', !STATE.fdFrontPhoto);
+        $('fdFrontClear').classList.toggle('hidden', !STATE.fdFrontPhoto);
+      } else {
+        STATE.fdBackPhoto = dataUrl || null;
+        $('fdBackPreview').src = STATE.fdBackPhoto || '';
+        $('fdBackPreview').classList.toggle('hidden', !STATE.fdBackPhoto);
+        $('fdBackClear').classList.toggle('hidden', !STATE.fdBackPhoto);
+      }
+    }
+    function openFamDocModal(memberId, docId) {
+      const fd = getFamilyDocsData();
+      const d = docId ? fd.docs.find(x => x.id === docId) : null;
+      $('fdId').value = d ? d.id : '';
+      $('fdMemberId').value = memberId;
+      $('fdTitle').textContent = d ? 'EDIT DOCUMENT' : 'ADD DOCUMENT';
+      populateDocTypeSelect(d ? d.docName : 'Aadhaar Card');
+      $('fdFormat').value = d ? (d.docFormat || '') : '';
+      $('fdDocNo').value = d ? (d.docNo || '') : '';
+      $('fdExpiry').value = d ? (d.expiryDate || '') : '';
+      $('fdNotes').value = d ? (d.notes || '') : '';
+      setFdPhoto('front', d ? d.frontPhoto : null);
+      setFdPhoto('back', d ? d.backPhoto : null);
+      $('fdDelBtn').classList.toggle('hidden', !d);
+      $('fdErr').textContent = '';
+      $('famDocModal').classList.remove('hidden');
+    }
+    async function saveFamDoc() {
+      const memberId = $('fdMemberId').value;
+      const selName = $('fdName').value;
+      const docName = selName === 'Other' ? $('fdCustomName').value.trim() : selName;
+      const docFormat = ($('fdFormat').value || '').trim().toUpperCase();
+      if (!docName) { $('fdErr').textContent = 'Document Name enter karein.'; return; }
+      if (docFormat !== 'CARD' && docFormat !== 'A4') { $('fdErr').textContent = 'Document Format select karein: Card ya A4 (mandatory).'; return; }
+      const id = $('fdId').value || ('fd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5));
+      const fd = getFamilyDocsData();
+      const entry = {
+        id, memberId, docName, docFormat,
+        docNo: $('fdDocNo').value.trim(),
+        expiryDate: ($('fdExpiry').value || '').trim(),
+        frontPhoto: STATE.fdFrontPhoto,
+        backPhoto: STATE.fdBackPhoto,
+        notes: $('fdNotes').value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+      const docs = [entry].concat(fd.docs.filter(x => x.id !== id));
+      $('fdSaveBtn').disabled = true;
+      try {
+        await saveFamilyDocsData({ members: fd.members, docs, appliances: fd.appliances });
+        closeModal('famDocModal');
+        toast(`${docName} saved!`);
+        renderDocsApp();
+      } catch (e) { $('fdErr').textContent = e.message; }
+      finally { $('fdSaveBtn').disabled = false; }
+    }
+    async function deleteFamDoc() {
+      const id = $('fdId').value;
+      if (!id) return;
+      await deleteFamDocById(id);
+      closeModal('famDocModal');
+    }
+    async function deleteFamDocById(id) {
+      if (!confirm('Delete this document?')) return;
+      const fd = getFamilyDocsData();
+      await saveFamilyDocsData({ members: fd.members, docs: fd.docs.filter(x => x.id !== id), appliances: fd.appliances });
+      toast('Document deleted');
+      renderDocsApp();
+    }
+
+    /* ── HOME APPLIANCES BILLS ─────────────────────────────────────────── */
+    function renderApplianceBills() {
+      const fd = getFamilyDocsData();
+      const q = ($('docsSearch').value || '').trim().toLowerCase();
+      const list = fd.appliances
+        .filter(a => !q || [a.name, a.brand, a.serialNo, a.shop, a.notes].join(' ').toLowerCase().includes(q))
+        .slice().sort((a, b) => String(b.purchaseDate || '').localeCompare(String(a.purchaseDate || '')));
+      const totalSpent = fd.appliances.reduce((t, a) => t + num(a.amount), 0);
+      const activeWarr = fd.appliances.filter(a => { const dl = daysUntilIso(a.warrantyDate); return dl !== null && dl >= 0; }).length;
+      const expSoon = fd.appliances.filter(a => { const dl = daysUntilIso(a.warrantyDate); return dl !== null && dl >= 0 && dl <= 30; }).length;
+
+      $('appBillsKpis').innerHTML = `
+        <div class="kpi"><div class="kpi-lbl">Total Bills</div><div class="kpi-val">${fd.appliances.length}</div><div class="kpi-sub">Saved appliances</div></div>
+        <div class="kpi ind"><div class="kpi-lbl">Total Spent</div><div class="kpi-val" style="color:var(--indigo)">${money(totalSpent)}</div><div class="kpi-sub">All bills</div></div>
+        <div class="kpi grn"><div class="kpi-lbl">Active Warranty</div><div class="kpi-val" style="color:var(--green)">${activeWarr}</div><div class="kpi-sub">Covered</div></div>
+        <div class="kpi amb"><div class="kpi-lbl">Expiring (≤30d)</div><div class="kpi-val" style="color:var(--amber)">${expSoon}</div><div class="kpi-sub">Check soon</div></div>`;
+
+      $('appBillsGrid').innerHTML = list.map(a => `
+        <div class="room-card">
+          <div class="room-top">
+            <span class="room-no" style="font-size:14px;"><i class="fa-solid fa-plug" style="color:#0891B2;"></i> ${esc(a.name)}</span>
+            ${expiryBadgeHtml(a.warrantyDate, 'Warr')}
+          </div>
+          <div class="room-body">
+            <div><strong>${esc(a.brand || '-')}</strong>${a.amount > 0 ? ` · <b style="color:var(--indigo);">${money(a.amount)}</b>` : ''}</div>
+            <div style="font-size:11.5px;color:var(--mut);font-weight:700;">Bought: ${esc(dmy(a.purchaseDate))}${a.serialNo ? ` · S/N: ${esc(a.serialNo)}` : ''}</div>
+            ${a.shop ? `<div style="font-size:11.5px;color:var(--blue);font-weight:700;">Shop/Help: ${esc(a.shop)}</div>` : ''}
+            ${a.photo ? `<img src="${esc(a.photo)}" onclick="zoomImage(this.src,'${esc(a.name + ' Bill')}')" class="doc-thumb" alt="Bill">` : ''}
+            ${a.notes ? `<div style="font-size:11.5px;color:var(--mut);">${esc(a.notes)}</div>` : ''}
+          </div>
+          <div class="room-acts">
+            <button type="button" onclick="openAppBillModal('${esc(a.id)}')" class="btn sm"><i class="fa-solid fa-pen"></i> Edit</button>
+            ${a.photo ? `<a href="${esc(a.photo)}" download="${esc((a.name + '_bill').replace(/\s+/g,'_'))}.jpg" class="btn pri sm"><i class="fa-solid fa-download"></i> Bill</a>` : ''}
+            <button type="button" onclick="deleteAppBillById('${esc(a.id)}')" class="btn red sm"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>`).join('') || `<div class="card" style="grid-column:1/-1;text-align:center;padding:28px;color:var(--mut);font-weight:700;">No appliance bills saved yet. Click "+ Add Appliance Bill" above!</div>`;
+    }
+    function setAbPhoto(dataUrl) {
+      STATE.abPhoto = dataUrl || null;
+      $('abPhotoPreview').src = STATE.abPhoto || '';
+      $('abPhotoPreview').classList.toggle('hidden', !STATE.abPhoto);
+      $('abPhotoClear').classList.toggle('hidden', !STATE.abPhoto);
+    }
+    function openAppBillModal(id) {
+      const fd = getFamilyDocsData();
+      const a = id ? fd.appliances.find(x => x.id === id) : null;
+      $('abId').value = a ? a.id : '';
+      $('abTitle').textContent = a ? 'EDIT APPLIANCE BILL' : 'ADD APPLIANCE BILL';
+      populateAppTypeSelect(a ? a.name : 'AC (Air Conditioner)');
+      $('abBrand').value = a ? (a.brand || '') : '';
+      $('abDate').value = a ? (a.purchaseDate || localToday()) : localToday();
+      $('abAmount').value = a ? num(a.amount) : '';
+      $('abWarranty').value = a ? (a.warrantyDate || '') : '';
+      $('abSerial').value = a ? (a.serialNo || '') : '';
+      $('abShop').value = a ? (a.shop || '') : '';
+      $('abNotes').value = a ? (a.notes || '') : '';
+      setAbPhoto(a ? a.photo : null);
+      $('abDelBtn').classList.toggle('hidden', !a);
+      $('abErr').textContent = '';
+      $('appBillModal').classList.remove('hidden');
+    }
+    async function saveAppBill() {
+      const name = $('abName').value;
+      const purchaseDate = ($('abDate').value || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(purchaseDate)) { $('abErr').textContent = 'Purchase Date required.'; return; }
+      const id = $('abId').value || ('ab-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5));
+      const fd = getFamilyDocsData();
+      const entry = {
+        id, name,
+        brand: $('abBrand').value.trim(),
+        purchaseDate,
+        amount: Math.max(0, num($('abAmount').value)),
+        warrantyDate: ($('abWarranty').value || '').trim(),
+        serialNo: $('abSerial').value.trim(),
+        shop: $('abShop').value.trim(),
+        photo: STATE.abPhoto,
+        notes: $('abNotes').value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+      const appliances = [entry].concat(fd.appliances.filter(x => x.id !== id));
+      $('abSaveBtn').disabled = true;
+      try {
+        await saveFamilyDocsData({ members: fd.members, docs: fd.docs, appliances });
+        closeModal('appBillModal');
+        toast(`${name} bill saved!`);
+        renderDocsApp();
+      } catch (e) { $('abErr').textContent = e.message; }
+      finally { $('abSaveBtn').disabled = false; }
+    }
+    async function deleteAppBill() {
+      const id = $('abId').value;
+      if (!id) return;
+      await deleteAppBillById(id);
+      closeModal('appBillModal');
+    }
+    async function deleteAppBillById(id) {
+      if (!confirm('Delete this appliance bill?')) return;
+      const fd = getFamilyDocsData();
+      await saveFamilyDocsData({ members: fd.members, docs: fd.docs, appliances: fd.appliances.filter(x => x.id !== id) });
+      toast('Appliance bill deleted');
+      renderDocsApp();
+    }
 
     /* ── SUBMIT PREVIOUS PAYMENT (SPLIT BIJLI & RENT + CALENDAR DATE) ──── */
     let _ppQrTimer = null;

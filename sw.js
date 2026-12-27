@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anita-rent-pwa-v14';
+const CACHE_NAME = 'anita-rent-pwa-v20';
 
 const APP_SHELL = [
   './',
@@ -15,6 +15,7 @@ const APP_SHELL = [
   './icons/icon-maskable-512.png?v=anita2',
   './icons/apple-touch-icon.png?v=anita2',
   './icons/logo-anita-godown.png?v=anita2',
+  './icons/logo-docs-vault.png?v=docs1',
   './icons/screenshot-mobile.png?v=anita2',
   './icons/screenshot-wide.png?v=anita2'
 ];
