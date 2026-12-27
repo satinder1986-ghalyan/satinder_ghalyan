@@ -87,7 +87,9 @@
     .member-tile:active { transform: scale(0.95); }
     .member-avatar { width: 76px; height: 76px; border-radius: 999px; object-fit: cover; border: 2.5px solid var(--blue); background: var(--bg2); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 900; color: var(--blue); }
     .member-cnt { position: absolute; top: 8px; right: 8px; background: var(--blue); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
-    .doc-thumb { width: 100%; height: 120px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); cursor: pointer; background: var(--bg2); }
+    .doc-thumb { width: 100%; height: auto; max-height: 320px; object-fit: contain; border-radius: 12px; border: 1px solid var(--line); cursor: pointer; background: var(--bg2); display: block; padding: 3px; }
+    .doc-thumb.card-view { aspect-ratio: 1.586 / 1; max-height: 200px; object-fit: contain; background: var(--card2); }
+    .doc-thumb.a4-view { aspect-ratio: 210 / 297; max-width: 250px; max-height: 360px; margin: 0 auto; object-fit: contain; background: var(--card2); }
     .hidden { display: none !important; }
 
     /* High-speed iOS animations */
@@ -1349,6 +1351,17 @@
           <div><label class="fl" for="fmDob">Date of Birth</label><input id="fmDob" type="date" class="fx"></div>
           <div><label class="fl" for="fmBirthTime">Birth Time</label><input id="fmBirthTime" type="time" class="fx"></div>
         </div>
+        <div class="card" style="background:var(--bg2);padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <label class="fl" style="margin:0;">Digital Signature <i>*</i> <span style="font-weight:600;color:var(--mut);">(Required — self-attested PDF par print hoga)</span></label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <label class="btn sm" style="cursor:pointer;"><i class="fa-solid fa-upload"></i> Upload Sign<input type="file" accept="image/*" onchange="pickDocImg(this, d => loadFmSignatureImage(d))" class="hidden"></label>
+              <button type="button" onclick="clearFmSigPad()" class="btn red sm"><i class="fa-solid fa-eraser"></i> Clear</button>
+            </div>
+          </div>
+          <canvas id="fmSigCanvas" width="600" height="170" style="width:100%;height:120px;background:#FFFFFF;border:1.5px solid #94A3B8;border-radius:12px;touch-action:none;cursor:crosshair;display:block;"></canvas>
+          <div id="fmSigStatus" style="font-size:11px;color:var(--mut);font-weight:700;">Box me ungli / mouse se apna sign banayein ya Upload Sign use karein.</div>
+        </div>
         <p id="fmErr" class="fe"></p>
       </div>
       <div class="sheet-ftr">
@@ -1383,10 +1396,10 @@
           </div>
           <div>
             <label class="fl" for="fdFormat">Document Format / Size <i>*</i></label>
-            <select id="fdFormat" class="fx font-bold">
+            <select id="fdFormat" onchange="syncFdPreviewFormat()" class="fx font-bold">
               <option value="">-- Select Format * --</option>
-              <option value="CARD">Card (ID Card Size)</option>
-              <option value="A4">A4 (Full Page)</option>
+              <option value="CARD">Card (Landscape ID Size)</option>
+              <option value="A4">A4 (Portrait Full Page)</option>
             </select>
           </div>
           <div><label class="fl" for="fdDocNo">Document No</label><input id="fdDocNo" data-no-caps class="fx font-bold" placeholder="e.g. 1234 5678 9012"></div>
@@ -1489,9 +1502,9 @@
         <button type="button" onclick="cancelPhotoEdit()" class="ico-btn"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="sheet-body" style="gap:10px;">
-        <div style="background:#0F172A;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:240px;max-height:52vh;overflow:hidden;touch-action:none;">
-          <canvas id="peCanvas" style="max-width:100%;max-height:46vh;border-radius:8px;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;"></canvas>
-          <div style="font-size:10.5px;color:#94A3B8;font-weight:700;"><i class="fa-solid fa-hand-pointer"></i> Finger / mouse se charo side ya corner drag karke crop karein · Original pixel quality saved</div>
+        <div style="background:#0F172A;border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;touch-action:none;">
+          <canvas id="peCanvas" style="width:auto;height:auto;max-width:100%;max-height:46vh;object-fit:contain;border-radius:8px;display:block;flex-shrink:0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;"></canvas>
+          <div style="font-size:10.5px;color:#94A3B8;font-weight:700;text-align:center;"><i class="fa-solid fa-hand-pointer"></i> Charo side ya corner drag karke crop karein · Poora photo bina kate dikhega</div>
         </div>
 
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
@@ -4543,13 +4556,14 @@
               <span style="font-size:13px;font-weight:900;letter-spacing:.03em;">${esc(d.docNo)}</span>
               <button type="button" onclick="copyDocNo('${esc(d.docNo)}')" class="btn sm" style="padding:3px 8px;font-size:11px;"><i class="fa-regular fa-copy"></i> Copy</button>
             </div>` : ''}
-            <div class="g2" style="gap:8px;">
-              ${d.frontPhoto ? `<div><div style="font-size:10px;font-weight:800;color:var(--mut);margin-bottom:2px;">FRONT</div><img src="${esc(d.frontPhoto)}" onclick="zoomImage(this.src,'${esc(m.name + ' - ' + d.docName + ' Front')}')" class="doc-thumb" alt="Front"></div>` : ''}
-              ${d.backPhoto ? `<div><div style="font-size:10px;font-weight:800;color:var(--mut);margin-bottom:2px;">BACK</div><img src="${esc(d.backPhoto)}" onclick="zoomImage(this.src,'${esc(m.name + ' - ' + d.docName + ' Back')}')" class="doc-thumb" alt="Back"></div>` : ''}
+            <div class="${(d.frontPhoto && d.backPhoto) ? 'g2' : ''}" style="display:grid;${(d.frontPhoto && d.backPhoto) ? '' : 'grid-template-columns:1fr;'}gap:8px;">
+              ${d.frontPhoto ? `<div><div style="font-size:10px;font-weight:800;color:var(--mut);margin-bottom:2px;text-align:center;">FRONT ${d.docFormat === 'A4' ? '(PORTRAIT A4)' : '(LANDSCAPE CARD)'}</div><img src="${esc(d.frontPhoto)}" onclick="zoomImage(this.src,'${esc(m.name + ' - ' + d.docName + ' Front')}')" class="doc-thumb ${d.docFormat === 'A4' ? 'a4-view' : 'card-view'}" alt="Front"></div>` : ''}
+              ${d.backPhoto ? `<div><div style="font-size:10px;font-weight:800;color:var(--mut);margin-bottom:2px;text-align:center;">BACK ${d.docFormat === 'A4' ? '(PORTRAIT A4)' : '(LANDSCAPE CARD)'}</div><img src="${esc(d.backPhoto)}" onclick="zoomImage(this.src,'${esc(m.name + ' - ' + d.docName + ' Back')}')" class="doc-thumb ${d.docFormat === 'A4' ? 'a4-view' : 'card-view'}" alt="Back"></div>` : ''}
             </div>
             ${d.notes ? `<div style="font-size:11.5px;color:var(--mut);">${esc(d.notes)}</div>` : ''}
           </div>
           <div class="room-acts">
+            <button type="button" onclick="downloadFamDocPdf('${esc(d.id)}')" class="btn amb sm"><i class="fa-solid fa-file-pdf"></i> PDF</button>
             <button type="button" onclick="openFamDocModal('${esc(m.id)}','${esc(d.id)}')" class="btn sm"><i class="fa-solid fa-pen"></i> Edit</button>
             ${d.frontPhoto ? `<a href="${esc(d.frontPhoto)}" download="${esc((m.name + '_' + d.docName + '_front').replace(/\s+/g,'_'))}.jpg" class="btn pri sm"><i class="fa-solid fa-download"></i> Front</a>` : ''}
             ${d.backPhoto ? `<a href="${esc(d.backPhoto)}" download="${esc((m.name + '_' + d.docName + '_back').replace(/\s+/g,'_'))}.jpg" class="btn sm"><i class="fa-solid fa-download"></i> Back</a>` : ''}
@@ -4560,6 +4574,158 @@
           <button type="button" onclick="openFamDocModal('${esc(m.id)}')" class="btn pri"><i class="fa-solid fa-plus"></i> Add First Document</button>
         </div>`;
     }
+    function _loadImgSize(src) {
+      return new Promise(resolve => {
+        const im = new Image();
+        im.onload = () => resolve({ w: im.naturalWidth || im.width || 100, h: im.naturalHeight || im.height || 100 });
+        im.onerror = () => resolve({ w: 100, h: 100 });
+        im.src = src;
+      });
+    }
+    async function _drawPdfA4BorderAndHeader(pdf, docTitle, memberName, metaTxt, signatureDataUrl) {
+      // Crisp double border around A4 page (210 x 297 mm)
+      pdf.setDrawColor(15, 23, 42);
+      pdf.setLineWidth(0.8);
+      pdf.rect(8, 8, 194, 281);
+      pdf.setDrawColor(100, 116, 139);
+      pdf.setLineWidth(0.25);
+      pdf.rect(10.5, 10.5, 189, 276);
+
+      // Clean Document Header: Document Name -> Member Name
+      pdf.setFillColor(241, 245, 249);
+      pdf.rect(11, 11, 188, metaTxt ? 26 : 21, 'F');
+
+      pdf.setTextColor(15, 23, 42);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(16);
+      pdf.text(String(docTitle || 'DOCUMENT').toUpperCase(), 105, 20, { align: 'center' });
+
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(12);
+      pdf.setTextColor(0, 102, 204);
+      pdf.text(String(memberName || '').toUpperCase(), 105, 27, { align: 'center' });
+
+      if (metaTxt) {
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(8.5);
+        pdf.setTextColor(71, 85, 105);
+        pdf.text(metaTxt, 105, 33.5, { align: 'center' });
+      }
+
+      // Header bottom divider line
+      const lineY = metaTxt ? 37 : 32;
+      pdf.setDrawColor(15, 23, 42);
+      pdf.setLineWidth(0.45);
+      pdf.line(11, lineY, 199, lineY);
+
+      // Bottom-left: Today Date ONLY | Bottom-right: Digital Signature (NO software footer!)
+      pdf.setTextColor(15, 23, 42);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(10);
+      pdf.text(`Date: ${dmy(localToday())}`, 16, 279);
+
+      if (signatureDataUrl) {
+        const sFmt = /^data:image\/png/i.test(signatureDataUrl) ? 'PNG' : 'JPEG';
+        const sSz = await _loadImgSize(signatureDataUrl);
+        const maxW = 48, maxH = 17;
+        const sc = Math.min(maxW / sSz.w, maxH / sSz.h);
+        const sw = sSz.w * sc, sh = sSz.h * sc;
+        const sx = 194 - sw;
+        const sy = 274 - sh;
+        pdf.addImage(signatureDataUrl, sFmt, sx, sy, sw, sh);
+      }
+      pdf.setDrawColor(100, 116, 139);
+      pdf.setLineWidth(0.25);
+      pdf.line(146, 275, 194, 275);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(8.5);
+      pdf.setTextColor(71, 85, 105);
+      pdf.text('Signature', 170, 279.5, { align: 'center' });
+
+      return lineY + 5;
+    }
+    async function _drawContainedPdfImage(pdf, dataUrl, boxX, boxY, boxW, boxH, label) {
+      if (!dataUrl) return;
+      const fmt = /^data:image\/png/i.test(dataUrl) ? 'PNG' : 'JPEG';
+      const sz = await _loadImgSize(dataUrl);
+      let topY = boxY;
+      let availH = boxH;
+      if (label) {
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(9.5);
+        pdf.setTextColor(51, 65, 85);
+        pdf.text(label, boxX + boxW / 2, topY + 3.5, { align: 'center' });
+        topY += 6;
+        availH -= 6;
+      }
+      const scale = Math.min(boxW / sz.w, availH / sz.h);
+      const dw = sz.w * scale;
+      const dh = sz.h * scale;
+      const dx = boxX + (boxW - dw) / 2;
+      const dy = topY + (availH - dh) / 2;
+
+      pdf.setDrawColor(148, 163, 184);
+      pdf.setLineWidth(0.35);
+      pdf.rect(dx - 0.8, dy - 0.8, dw + 1.6, dh + 1.6);
+      pdf.addImage(dataUrl, fmt, dx, dy, dw, dh);
+    }
+    async function downloadFamDocPdf(docId) {
+      const fd = getFamilyDocsData();
+      const d = fd.docs.find(x => x.id === docId);
+      if (!d) return;
+      const m = fd.members.find(x => x.id === d.memberId);
+      const memberName = m ? m.name : 'FAMILY MEMBER';
+      if (!d.frontPhoto && !d.backPhoto) {
+        toast('PDF ke liye kam se kam ek photo upload honi chahiye.', true);
+        return;
+      }
+      toast('Building Document PDF...');
+      const loadScript = (src, chk) => chk() ? Promise.resolve(true) : new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = () => res(chk()); s.onerror = () => res(false); document.head.appendChild(s); });
+      const ok = await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => !!(window.jspdf && window.jspdf.jsPDF));
+      if (!ok) { toast('PDF library failed (check internet)', true); return; }
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+      const isA4 = String(d.docFormat || '').toUpperCase() === 'A4';
+      const sigUrl = m && m.signature ? m.signature : null;
+      // Do NOT print document type/format (CARD/A4) on PDF!
+      const metaParts = [
+        d.docNo ? `Doc No: ${d.docNo}` : '',
+        d.expiryDate ? `Expiry: ${dmy(d.expiryDate)}` : ''
+      ].filter(Boolean);
+      const metaTxt = metaParts.join('   |   ');
+
+      if (isA4) {
+        // A4 type: full page Front photo with header + A4 border + Date + Signature (+ Back on page 2)
+        if (d.frontPhoto) {
+          const yStart = await _drawPdfA4BorderAndHeader(pdf, d.docName, memberName, metaTxt, sigUrl);
+          await _drawContainedPdfImage(pdf, d.frontPhoto, 16, yStart, 178, 252 - yStart, d.backPhoto ? 'FRONT PAGE' : '');
+        }
+        if (d.backPhoto) {
+          if (d.frontPhoto) pdf.addPage('a4', 'p');
+          const yStart = await _drawPdfA4BorderAndHeader(pdf, d.docName + ' (BACK)', memberName, metaTxt, sigUrl);
+          await _drawContainedPdfImage(pdf, d.backPhoto, 16, yStart, 178, 252 - yStart, 'BACK PAGE');
+        }
+      } else {
+        // CARD type: single A4 sheet with Header + Card Front + Card Back + A4 border + Date + Signature
+        const yStart = await _drawPdfA4BorderAndHeader(pdf, d.docName, memberName, metaTxt, sigUrl);
+        const cardW = 148;
+        const cardH = 92;
+        const cardX = (210 - cardW) / 2;
+        if (d.frontPhoto && d.backPhoto) {
+          await _drawContainedPdfImage(pdf, d.frontPhoto, cardX, yStart + 6, cardW, cardH, 'FRONT SIDE');
+          await _drawContainedPdfImage(pdf, d.backPhoto, cardX, yStart + 6 + cardH + 14, cardW, cardH, 'BACK SIDE');
+        } else if (d.frontPhoto) {
+          await _drawContainedPdfImage(pdf, d.frontPhoto, cardX, yStart + 20, cardW, 108, 'FRONT SIDE');
+        } else {
+          await _drawContainedPdfImage(pdf, d.backPhoto, cardX, yStart + 20, cardW, 108, 'BACK SIDE');
+        }
+      }
+
+      const fileName = `${memberName}_${d.docName}_${isA4 ? 'A4' : 'CARD'}.pdf`.replace(/[^a-z0-9_.-]+/gi, '_');
+      pdf.save(fileName);
+    }
+
     function openFamMemberAccount(memberId) {
       STATE.activeFamMemberId = memberId;
       renderFamilyDocsSection();
@@ -4572,6 +4738,79 @@
       $('fmPhotoClear').classList.toggle('hidden', !STATE.fmPhoto);
       const eb = $('fmPhotoEditBtn'); if (eb) eb.classList.toggle('hidden', !STATE.fmPhoto);
     }
+    /* ── FAMILY MEMBER DIGITAL SIGNATURE PAD ───────────────────────────── */
+    let _fmSigHasInk = false, _fmSigDrawing = false, _fmSigUploaded = null;
+    function clearFmSigPad() {
+      const c = $('fmSigCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      _fmSigHasInk = false;
+      _fmSigUploaded = null;
+      const st = $('fmSigStatus');
+      if (st) st.textContent = 'Box me ungli / mouse se apna sign banayein ya Upload Sign use karein.';
+    }
+    function loadFmSignatureImage(dataUrl) {
+      if (!dataUrl) return;
+      const c = $('fmSigCanvas');
+      if (!c) return;
+      const im = new Image();
+      im.onload = () => {
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, c.width, c.height);
+        const sc = Math.min((c.width - 16) / im.width, (c.height - 16) / im.height);
+        const dw = im.width * sc, dh = im.height * sc;
+        ctx.drawImage(im, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+        _fmSigHasInk = true;
+        _fmSigUploaded = dataUrl;
+        const st = $('fmSigStatus');
+        if (st) st.textContent = 'Signature ready ✓ (Dubara sign ya Clear kar sakte hain)';
+      };
+      im.src = dataUrl;
+    }
+    function _getFmSigDataUrl() {
+      if (!_fmSigHasInk) return null;
+      if (_fmSigUploaded) return _fmSigUploaded;
+      const c = $('fmSigCanvas');
+      return c ? c.toDataURL('image/png') : null;
+    }
+    (function bindFmSigPad() {
+      const c = $('fmSigCanvas');
+      if (!c) return;
+      const pt = e => {
+        const r = c.getBoundingClientRect();
+        return { x: ((e.clientX - r.left) / Math.max(1, r.width)) * c.width, y: ((e.clientY - r.top) / Math.max(1, r.height)) * c.height };
+      };
+      c.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        try { c.setPointerCapture(e.pointerId); } catch (err) {}
+        const p = pt(e);
+        const ctx = c.getContext('2d');
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        _fmSigDrawing = true;
+        _fmSigUploaded = null;
+        _fmSigHasInk = true;
+        const st = $('fmSigStatus');
+        if (st) st.textContent = 'Signature ready ✓';
+      }, { passive: false });
+      c.addEventListener('pointermove', e => {
+        if (!_fmSigDrawing) return;
+        e.preventDefault();
+        const p = pt(e);
+        const ctx = c.getContext('2d');
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }, { passive: false });
+      const end = () => { _fmSigDrawing = false; };
+      c.addEventListener('pointerup', end);
+      c.addEventListener('pointercancel', end);
+    })();
+
     function openFamMemberModal(id) {
       const fd = getFamilyDocsData();
       const m = id ? fd.members.find(x => x.id === id) : null;
@@ -4582,6 +4821,8 @@
       $('fmBirthTime').value = m ? (m.birthTime || '') : '';
       $('fmEmail').value = m ? (m.email || '') : '';
       setFmPhoto(m ? m.photo : null);
+      clearFmSigPad();
+      if (m && m.signature) loadFmSignatureImage(m.signature);
       $('fmDelBtn').classList.toggle('hidden', !m);
       $('fmErr').textContent = '';
       $('famMemberModal').classList.remove('hidden');
@@ -4589,6 +4830,8 @@
     async function saveFamMember() {
       const name = $('fmName').value.trim().toUpperCase();
       if (!name) { $('fmErr').textContent = 'Member Name required.'; return; }
+      const signature = _getFmSigDataUrl();
+      if (!signature) { $('fmErr').textContent = 'Digital Signature required hai — box me sign karein ya Upload Sign use karein!'; return; }
       const id = $('fmId').value || ('fm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5));
       const isNew = !$('fmId').value;
       const fd = getFamilyDocsData();
@@ -4598,6 +4841,7 @@
         birthTime: ($('fmBirthTime').value || '').trim(),
         email: $('fmEmail').value.trim(),
         photo: STATE.fmPhoto,
+        signature,
         createdAt: new Date().toISOString()
       };
       const members = fd.members.filter(x => x.id !== id).concat([entry]);
@@ -4639,6 +4883,15 @@
         $('fdBackClear').classList.toggle('hidden', !STATE.fdBackPhoto);
       }
     }
+    function syncFdPreviewFormat() {
+      const fmt = ($('fdFormat').value || '').toUpperCase();
+      ['fdFrontPreview', 'fdBackPreview'].forEach(id => {
+        const el = $(id);
+        if (!el) return;
+        el.classList.toggle('a4-view', fmt === 'A4');
+        el.classList.toggle('card-view', fmt !== 'A4');
+      });
+    }
     function openFamDocModal(memberId, docId) {
       const fd = getFamilyDocsData();
       const d = docId ? fd.docs.find(x => x.id === docId) : null;
@@ -4647,6 +4900,7 @@
       $('fdTitle').textContent = d ? 'EDIT DOCUMENT' : 'ADD DOCUMENT';
       populateDocTypeSelect(d ? d.docName : 'Aadhaar Card');
       $('fdFormat').value = d ? (d.docFormat || '') : '';
+      syncFdPreviewFormat();
       $('fdDocNo').value = d ? (d.docNo || '') : '';
       $('fdExpiry').value = d ? (d.expiryDate || '') : '';
       $('fdNotes').value = d ? (d.notes || '') : '';
