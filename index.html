@@ -1489,9 +1489,9 @@
         <button type="button" onclick="cancelPhotoEdit()" class="ico-btn"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="sheet-body" style="gap:10px;">
-        <div style="background:#0F172A;border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:220px;max-height:48vh;overflow:hidden;">
-          <canvas id="peCanvas" style="max-width:100%;max-height:42vh;border-radius:8px;display:block;touch-action:none;cursor:crosshair;"></canvas>
-          <div style="font-size:10.5px;color:#94A3B8;font-weight:700;"><i class="fa-solid fa-hand-pointer"></i> Finger / mouse se charo side ya corner drag karke crop &amp; resize karein</div>
+        <div style="background:#0F172A;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:240px;max-height:52vh;overflow:hidden;touch-action:none;">
+          <canvas id="peCanvas" style="max-width:100%;max-height:46vh;border-radius:8px;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;"></canvas>
+          <div style="font-size:10.5px;color:#94A3B8;font-weight:700;"><i class="fa-solid fa-hand-pointer"></i> Finger / mouse se charo side ya corner drag karke crop karein · Original pixel quality saved</div>
         </div>
 
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
@@ -4177,11 +4177,12 @@
       $('peBright').value = 100; $('peContrast').value = 100;
       resetPhotoCrop();
     }
-    function _getRotatedSourceCanvas() {
+    let _peBox = { ox: 0, oy: 0, iw: 1, ih: 1 };
+    function _getRotatedSourceCanvas(isPreview) {
       const sw = _peImg.naturalWidth || _peImg.width;
       const sh = _peImg.naturalHeight || _peImg.height;
-      const maxDim = 1000;
-      const sc = Math.min(1, maxDim / Math.max(sw, sh));
+      // Preview uses max 1200px for smooth 60fps mobile touch; final upload keeps 100% ORIGINAL pixel resolution!
+      const sc = isPreview ? Math.min(1, 1200 / Math.max(sw, sh)) : 1;
       const dw = Math.round(sw * sc), dh = Math.round(sh * sc);
       const swap = (_peRotation === 90 || _peRotation === 270);
       const c = document.createElement('canvas');
@@ -4209,30 +4210,35 @@
       $('peCropLeftVal').textContent = lft + '%';
       $('peCropRightVal').textContent = rgt + '%';
 
-      const src = _getRotatedSourceCanvas();
+      const src = _getRotatedSourceCanvas(true);
+      // Add generous touch padding around ALL 4 edges so top & bottom handles are easy to grab on mobile!
+      const pad = Math.max(36, Math.round(Math.max(src.width, src.height) * 0.085));
       const canvas = $('peCanvas');
-      canvas.width = src.width;
-      canvas.height = src.height;
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(src, 0, 0);
+      canvas.width = src.width + pad * 2;
+      canvas.height = src.height + pad * 2;
+      _peBox = { ox: pad, oy: pad, iw: src.width, ih: src.height };
 
-      // Visual crop overlay with rule-of-thirds + touch-friendly corner & edge handles
-      const cx = Math.round(canvas.width * (lft / 100));
-      const cy = Math.round(canvas.height * (top / 100));
-      const cw = Math.max(10, Math.round(canvas.width * (1 - (lft + rgt) / 100)));
-      const ch = Math.max(10, Math.round(canvas.height * (1 - (top + bot) / 100)));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(src, pad, pad);
+
+      // Visual crop overlay relative to image box (ox, oy, iw, ih)
+      const cx = Math.round(pad + src.width * (lft / 100));
+      const cy = Math.round(pad + src.height * (top / 100));
+      const cw = Math.max(10, Math.round(src.width * (1 - (lft + rgt) / 100)));
+      const ch = Math.max(10, Math.round(src.height * (1 - (top + bot) / 100)));
 
       if (top > 0 || bot > 0 || lft > 0 || rgt > 0) {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
-        ctx.fillRect(0, 0, canvas.width, cy);
-        ctx.fillRect(0, cy + ch, canvas.width, canvas.height - (cy + ch));
-        ctx.fillRect(0, cy, cx, ch);
-        ctx.fillRect(cx + cw, cy, canvas.width - (cx + cw), ch);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
+        ctx.fillRect(pad, pad, src.width, cy - pad);
+        ctx.fillRect(pad, cy + ch, src.width, (pad + src.height) - (cy + ch));
+        ctx.fillRect(pad, cy, cx - pad, ch);
+        ctx.fillRect(cx + cw, cy, (pad + src.width) - (cx + cw), ch);
       }
       // Subtle rule-of-thirds grid
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-      ctx.lineWidth = Math.max(1, Math.round(canvas.width * 0.002));
+      ctx.lineWidth = Math.max(1, Math.round(src.width * 0.002));
       ctx.beginPath();
       ctx.moveTo(cx + cw / 3, cy); ctx.lineTo(cx + cw / 3, cy + ch);
       ctx.moveTo(cx + (cw * 2) / 3, cy); ctx.lineTo(cx + (cw * 2) / 3, cy + ch);
@@ -4240,33 +4246,39 @@
       ctx.moveTo(cx, cy + (ch * 2) / 3); ctx.lineTo(cx + cw, cy + (ch * 2) / 3);
       ctx.stroke();
 
-      // Main border
-      const bw = Math.max(3, Math.round(canvas.width * 0.006));
+      // Main crop border
+      const bw = Math.max(3, Math.round(Math.max(src.width, src.height) * 0.005));
       ctx.strokeStyle = '#38BDF8';
       ctx.lineWidth = bw;
       ctx.strokeRect(cx, cy, cw, ch);
 
-      // Large crisp touch handles (4 corners + 4 side pills)
-      const hr = Math.max(10, Math.round(Math.min(canvas.width, canvas.height) * 0.028));
+      // Extra-clear mobile thumb handles (4 corners + 4 side pill bars)
+      const hr = Math.max(14, Math.round(Math.min(src.width, src.height) * 0.032));
       const corners = [[cx, cy], [cx + cw, cy], [cx, cy + ch], [cx + cw, cy + ch]];
       ctx.fillStyle = '#FFFFFF';
       ctx.strokeStyle = '#0284C7';
-      ctx.lineWidth = Math.max(2, Math.round(bw * 0.8));
+      ctx.lineWidth = Math.max(3, Math.round(bw * 0.9));
       for (const [hx, hy] of corners) {
         ctx.beginPath();
         ctx.arc(hx, hy, hr, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
-      const edgePill = Math.max(16, Math.round(hr * 2.1));
-      const edgeThk = Math.max(6, Math.round(hr * 0.65));
+      const edgePill = Math.max(28, Math.round(hr * 2.5));
+      const edgeThk = Math.max(9, Math.round(hr * 0.72));
       ctx.fillStyle = '#38BDF8';
-      // Top & Bottom bars
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = Math.max(2, Math.round(bw * 0.5));
+      // Top & Bottom grab bars
       ctx.fillRect(cx + cw / 2 - edgePill / 2, cy - edgeThk / 2, edgePill, edgeThk);
+      ctx.strokeRect(cx + cw / 2 - edgePill / 2, cy - edgeThk / 2, edgePill, edgeThk);
       ctx.fillRect(cx + cw / 2 - edgePill / 2, cy + ch - edgeThk / 2, edgePill, edgeThk);
-      // Left & Right bars
+      ctx.strokeRect(cx + cw / 2 - edgePill / 2, cy + ch - edgeThk / 2, edgePill, edgeThk);
+      // Left & Right grab bars
       ctx.fillRect(cx - edgeThk / 2, cy + ch / 2 - edgePill / 2, edgeThk, edgePill);
+      ctx.strokeRect(cx - edgeThk / 2, cy + ch / 2 - edgePill / 2, edgeThk, edgePill);
       ctx.fillRect(cx + cw - edgeThk / 2, cy + ch / 2 - edgePill / 2, edgeThk, edgePill);
+      ctx.strokeRect(cx + cw - edgeThk / 2, cy + ch / 2 - edgePill / 2, edgeThk, edgePill);
     }
 
     function clampCropSliders(changed) {
@@ -4297,8 +4309,7 @@
       return {
         x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * c.width,
         y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * c.height,
-        w: c.width,
-        h: c.height
+        ox: _peBox.ox, oy: _peBox.oy, iw: _peBox.iw, ih: _peBox.ih
       };
     }
     function _peHitMode(pt) {
@@ -4306,9 +4317,10 @@
       const bot = (parseInt($('peCropBottom').value, 10) || 0) / 100;
       const lft = (parseInt($('peCropLeft').value, 10) || 0) / 100;
       const rgt = (parseInt($('peCropRight').value, 10) || 0) / 100;
-      const x1 = lft * pt.w, x2 = (1 - rgt) * pt.w;
-      const y1 = top * pt.h, y2 = (1 - bot) * pt.h;
-      const hit = Math.max(36, Math.min(pt.w, pt.h) * 0.09);
+      const x1 = pt.ox + lft * pt.iw, x2 = pt.ox + (1 - rgt) * pt.iw;
+      const y1 = pt.oy + top * pt.ih, y2 = pt.oy + (1 - bot) * pt.ih;
+      // Generous hit-zone including the outer padding margin so top/bottom touch always registers!
+      const hit = Math.max(52, Math.min(pt.iw, pt.ih) * 0.12);
       const nearL = Math.abs(pt.x - x1) <= hit;
       const nearR = Math.abs(pt.x - x2) <= hit;
       const nearT = Math.abs(pt.y - y1) <= hit;
@@ -4317,10 +4329,10 @@
       if (nearT && nearR) return 'tr';
       if (nearB && nearL) return 'bl';
       if (nearB && nearR) return 'br';
-      if (nearT && pt.x >= x1 && pt.x <= x2) return 't';
-      if (nearB && pt.x >= x1 && pt.x <= x2) return 'b';
-      if (nearL && pt.y >= y1 && pt.y <= y2) return 'l';
-      if (nearR && pt.y >= y1 && pt.y <= y2) return 'r';
+      if (nearT && pt.x >= x1 - hit && pt.x <= x2 + hit) return 't';
+      if (nearB && pt.x >= x1 - hit && pt.x <= x2 + hit) return 'b';
+      if (nearL && pt.y >= y1 - hit && pt.y <= y2 + hit) return 'l';
+      if (nearR && pt.y >= y1 - hit && pt.y <= y2 + hit) return 'r';
       if (pt.x > x1 && pt.x < x2 && pt.y > y1 && pt.y < y2) return 'move';
       return null;
     }
@@ -4342,7 +4354,7 @@
           startLft: parseInt($('peCropLeft').value, 10) || 0,
           startRgt: parseInt($('peCropRight').value, 10) || 0
         };
-      });
+      }, { passive: false });
       c.addEventListener('pointermove', e => {
         if (!_peImg) return;
         const pt = _peCanvasPt(e);
@@ -4353,8 +4365,8 @@
           return;
         }
         e.preventDefault();
-        const dxPct = ((pt.x - _peDrag.startX) / Math.max(1, pt.w)) * 100;
-        const dyPct = ((pt.y - _peDrag.startY) / Math.max(1, pt.h)) * 100;
+        const dxPct = ((pt.x - _peDrag.startX) / Math.max(1, pt.iw)) * 100;
+        const dyPct = ((pt.y - _peDrag.startY) / Math.max(1, pt.ih)) * 100;
         const minSpan = 10;
         let t = _peDrag.startTop, b = _peDrag.startBot, l = _peDrag.startLft, r = _peDrag.startRgt;
         const m = _peDrag.mode;
@@ -4376,7 +4388,7 @@
         $('peCropLeft').value = Math.round(l);
         $('peCropRight').value = Math.round(r);
         renderPhotoEditorPreview();
-      });
+      }, { passive: false });
       const endDrag = () => { _peDrag = null; };
       c.addEventListener('pointerup', endDrag);
       c.addEventListener('pointercancel', endDrag);
@@ -4387,23 +4399,22 @@
       const bot = parseInt($('peCropBottom').value, 10) || 0;
       const lft = parseInt($('peCropLeft').value, 10) || 0;
       const rgt = parseInt($('peCropRight').value, 10) || 0;
-      const src = _getRotatedSourceCanvas();
+      // Full ORIGINAL pixel resolution (NO downscaling!) at 0.95 crisp quality!
+      const src = _getRotatedSourceCanvas(false);
       const sx = Math.round(src.width * (lft / 100));
       const sy = Math.round(src.height * (top / 100));
       const sw = Math.max(20, Math.round(src.width * (1 - (lft + rgt) / 100)));
       const sh = Math.max(20, Math.round(src.height * (1 - (top + bot) / 100)));
-      const maxOut = 820;
-      const sc = Math.min(1, maxOut / Math.max(sw, sh));
       const out = document.createElement('canvas');
-      out.width = Math.round(sw * sc);
-      out.height = Math.round(sh * sc);
-      out.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, out.width, out.height);
-      const dataUrl = out.toDataURL('image/jpeg', 0.68);
+      out.width = sw;
+      out.height = sh;
+      out.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
+      const dataUrl = out.toDataURL('image/jpeg', 0.95);
       const cb = _peCallback;
       _peImg = null; _peCallback = null;
       closeModal('photoEditorModal');
       cb(dataUrl);
-      toast('Edited photo ready! Save karke cloud me store karein.');
+      toast(`Original quality photo ready (${sw}×${sh} px)! Save karein.`);
     }
     function cancelPhotoEdit() {
       _peImg = null; _peCallback = null;
