@@ -1923,29 +1923,36 @@
       </div>
       <div class="sheet-ftr">
         <button type="button" onclick="clearOkcReminder()" class="btn red" style="margin-right:auto;">Clear Date</button>
-        <button type="button" onclick="sendOkcCustomerReminder('wa')" class="btn grn"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+        <button type="button" onclick="sendOkcCustomerReminder('wa_text')" class="btn sm" title="Open customer chat directly with text + scanner link"><i class="fa-brands fa-whatsapp" style="color:#16A34A;"></i> Chat</button>
+        <button type="button" onclick="sendOkcCustomerReminder('wa')" class="btn grn"><i class="fa-brands fa-whatsapp"></i> Send + Scanner</button>
         <button type="button" onclick="saveOkcReminder()" class="btn pri"><i class="fa-solid fa-check"></i> Save Reminder</button>
       </div>
     </div>
   </div>
 
-  <!-- Dynamic UPI QR Modal -->
+  <!-- Dynamic UPI QR & Owner Scanner Modal -->
   <div id="okcQrModal" class="modal hidden">
     <div class="sheet">
       <div class="sheet-hdr">
-        <h3><i class="fa-solid fa-qrcode" style="color:#059669;"></i> PAYMENT QR CODE</h3>
+        <h3><i class="fa-solid fa-qrcode" style="color:#059669;"></i> PAYMENT SCANNER &amp; QR</h3>
         <button type="button" onclick="closeModal('okcQrModal')" class="ico-btn"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="sheet-body" style="align-items:center;">
-        <div class="qr-box" style="width:100%;max-width:300px;">
+        <div class="pills" style="justify-content:center;">
+          <button type="button" id="okcQrTabScanner" onclick="switchOkcQrTab('scanner')" class="pill active"><i class="fa-solid fa-image"></i> My Scanner</button>
+          <button type="button" id="okcQrTabDynamic" onclick="switchOkcQrTab('dynamic')" class="pill"><i class="fa-solid fa-qrcode"></i> Amount QR</button>
+        </div>
+        <div class="qr-box" style="width:100%;max-width:320px;">
           <strong id="okcQrTitle" style="font-size:13px;">SCAN TO PAY</strong>
-          <div id="okcQrBox"></div>
+          <img id="okcScannerImg" src="icons/upi-scanner-satinder.jpg?v=upi1" alt="UPI Scanner" style="width:100%;max-width:255px;border-radius:14px;border:1px solid #CBD5E1;object-fit:contain;background:#000;">
+          <div id="okcQrBox" class="hidden"></div>
           <div id="okcQrAmt" style="font-size:20px;font-weight:900;color:#059669;"></div>
           <div id="okcQrMeta" style="font-size:11px;font-weight:700;color:#475569;word-break:break-all;"></div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
           <button type="button" onclick="copyOkcUpi()" class="btn sm"><i class="fa-regular fa-copy"></i> Copy UPI ID</button>
-          <button type="button" onclick="sendOkcCustomerReminder('wa')" class="btn grn sm"><i class="fa-brands fa-whatsapp"></i> Send Reminder</button>
+          <a href="icons/upi-scanner-satinder.jpg?v=upi1" download="Satinder_Ghalyan_UPI_Scanner.jpg" class="btn sm"><i class="fa-solid fa-download"></i> Save Scanner</a>
+          <button type="button" onclick="sendOkcCustomerReminder('wa')" class="btn grn sm"><i class="fa-brands fa-whatsapp"></i> Send Reminder + Scanner</button>
         </div>
       </div>
     </div>
@@ -4012,41 +4019,21 @@
       const prd = billPeriodInfo(b);
       const bal = sp.balTotal;
       const extras = num(b.waterCharge) + num(b.maintCharge) + num(b.wifiCharge) + num(b.otherCharge) + num(b.lateFee);
+      const headReminder = bal > 0 ? buildPaymentReminderMsg(`Room ${b.roomNo} - ${b.tenantName || '-'}`, bal, STATE.settings.upiId || OWNER_UPI_DEFAULT) : `${_timeGreeting()}\n*${STATE.settings.buildingName || 'ANITA GODOWN'} — PAYMENT RECEIPT*\nRoom: *${b.roomNo}* | Tenant: *${b.tenantName || '-'}*\nBill Month: *${b.billMonth}*`;
       const lines = [
-        `*${STATE.settings.buildingName || 'ANITA GODOWN'} — ${bal > 0 ? 'RENT & BIJLI BILL' : 'PAYMENT RECEIPT'}*`,
-        `Room: *${b.roomNo}* | Tenant: *${b.tenantName || '-'}*`,
-        `Bill Month: *${b.billMonth}*`,
+        headReminder,
         ``,
-        `*━━ 1. ELECTRICITY (BIJLI) ━━*`,
-        `Date: *${prd.elecFromDmy} to ${prd.elecToDmy}*`,
+        `*━━ BILL DETAILS (${b.billMonth}) ━━*`,
+        `*1. ELECTRICITY (BIJLI):* ${prd.elecFromDmy} to ${prd.elecToDmy}`,
         `Meter: ${num(b.prevMeter)} → ${num(b.currMeter)} (${num(b.unitsUsed)}u @ ₹${num(b.elecRate)})`,
-        `Prev Pending: ${money(sp.prevElec)}`,
-        `This Month: ${money(sp.currElec)}`,
-        `*Total Bijli: ${money(sp.totalElec)}*`,
-        `Paid: ${money(sp.paidElec)} | *Balance: ${money(sp.balElec)}*`,
-        ``,
-        `*━━ 2. ROOM RENT (KIRAYA) ━━*`,
-        `Date: *${prd.rentFromDmy} to ${prd.rentToDmy}* (${b.occupiedDays}/${b.totalDays}d)`,
-        `Prev Pending: ${money(sp.prevRent)}`,
-        `This Month Rent: ${money(b.baseRentDue)}`,
-        extras > 0 ? `Extras / Late Fee: ${money(extras)}` : null,
+        `Prev: ${money(sp.prevElec)} | Month: ${money(sp.currElec)} | Paid: ${money(sp.paidElec)} | *Bal: ${money(sp.balElec)}*`,
+        `*2. ROOM RENT (KIRAYA):* ${prd.rentFromDmy} to ${prd.rentToDmy} (${b.occupiedDays}/${b.totalDays}d)`,
+        `Prev: ${money(sp.prevRent)} | Month: ${money(b.baseRentDue)}${extras > 0 ? ' | Extras: ' + money(extras) : ''} | Paid: ${money(sp.paidRent)} | *Bal: ${money(sp.balRent)}*`,
         ...sp.expCredits.map(c => `Already Paid for ${c.category} (${dmy(c.expDate)}): -${money(c.amount)}`),
-        `*Total Rent: ${money(sp.totalRent)}*`,
-        `Paid: ${money(sp.paidRent)} | *Balance: ${money(sp.balRent)}*`,
-        ``,
-        `*━━ GRAND SUMMARY ━━*`,
-        `*Total Payable: ${money(sp.totalDue)}*`,
-        `Total Paid: ${money(sp.paidTotal)}`,
-        `*Net Balance Due: ${money(bal)}*`,
-        bal > 0 && STATE.settings.upiId ? `\nPay via UPI: ${STATE.settings.upiId}` : '\nThank you!'
+        `*Grand Total: ${money(sp.totalDue)} | Paid: ${money(sp.paidTotal)} | Balance: ${money(bal)}*`
       ].filter(x => x !== null).join('\n');
-      const digits = String(b.tenantPhone || '').replace(/\D/g, '');
-      const phone = digits.length === 10 ? ('91' + digits) : digits;
-      const mode = STATE.settings.waMode || 'app';
-      const url = mode === 'web'
-        ? (phone ? `https://wa.me/${phone}?text=${encodeURIComponent(lines)}` : `https://web.whatsapp.com/`)
-        : (phone ? `whatsapp://send?phone=${phone}&text=${encodeURIComponent(lines)}` : `whatsapp://send?text=${encodeURIComponent(lines)}`);
-      window.open(url, '_blank', 'noopener');
+      if (bal > 0) sendPaymentReminderWithScanner(b.tenantPhone, lines, 'wa');
+      else _okcOpenMsg(b.tenantPhone, lines, 'wa_text');
     }
 
     /* ── EXPENSES ──────────────────────────────────────────────────────── */
@@ -7815,9 +7802,48 @@
       toast('Reminder cleared');
       renderOkCreditApp();
     }
+    const OWNER_NAME_DEFAULT = 'SATINDER GHALYAN';
+    const OWNER_PHONE_DEFAULT = '9416600143';
+    const OWNER_UPI_DEFAULT = '919416600143@wahdfcbank';
+    const OWNER_SCANNER_PATH = 'icons/upi-scanner-satinder.jpg?v=upi1';
+
+    function _timeGreeting(hourOpt) {
+      const h = typeof hourOpt === 'number' ? hourOpt : new Date().getHours();
+      if (h >= 5 && h < 12) return 'GOOD MORNING';
+      if (h >= 12 && h < 17) return 'GOOD AFTERNOON';
+      if (h >= 17 && h < 21) return 'GOOD EVENING';
+      return 'HELLO';
+    }
+    function _ownerScannerFullUrl() {
+      try {
+        if (/^https?:$/i.test(location.protocol)) return new URL(OWNER_SCANNER_PATH, location.href).href;
+      } catch (e) {}
+      return OWNER_SCANNER_PATH;
+    }
     function _okcActiveUpi() {
       const book = getActiveOkcBook();
-      return (book && book.upiId) || (STATE.settings && STATE.settings.upiId) || '';
+      return (book && book.upiId) || (STATE.settings && STATE.settings.upiId) || OWNER_UPI_DEFAULT;
+    }
+    function buildPaymentReminderMsg(partyName, pendingAmt, upiOverride) {
+      const upi = upiOverride || _okcActiveUpi() || OWNER_UPI_DEFAULT;
+      const ownerName = (STATE.settings && STATE.settings.ownerName) || OWNER_NAME_DEFAULT;
+      const ownerPhone = (STATE.settings && STATE.settings.ownerPhone) || OWNER_PHONE_DEFAULT;
+      const scannerUrl = _ownerScannerFullUrl();
+      return [
+        _timeGreeting(),
+        '',
+        'PAYMENT GENTLE REMINDER',
+        `1. NAME : ${String(partyName || '-').toUpperCase()}`,
+        `2. PENDING BALANCE : ${money(Math.abs(num(pendingAmt)))}`,
+        `3. UPI ID : ${upi}`,
+        `4. SCANNER : ${scannerUrl}`,
+        '',
+        'PLEASE PAY AS EARLY AS POSSIBLE',
+        '',
+        'THANKS',
+        ownerName.toUpperCase(),
+        ownerPhone
+      ].join('\n');
     }
     function _okcOpenMsg(phoneRaw, text, channel) {
       const waPh = _okcWaPhone(phoneRaw);
@@ -7832,26 +7858,41 @@
         : (waPh ? `whatsapp://send?phone=${waPh}&text=${encodeURIComponent(text)}` : `whatsapp://send?text=${encodeURIComponent(text)}`);
       window.open(url, '_blank', 'noopener');
     }
+    async function sendPaymentReminderWithScanner(phoneRaw, text, channel) {
+      if (channel === 'sms' || channel === 'wa_text') {
+        _okcOpenMsg(phoneRaw, text, channel === 'sms' ? 'sms' : 'wa');
+        return;
+      }
+      // Copy reminder text as safety backup (in case an older WhatsApp build drops text with image)
+      try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text); } catch (e) {}
+      // Try Web Share API with actual scanner image file + message together!
+      try {
+        if (navigator.share && navigator.canShare) {
+          const res = await fetch(OWNER_SCANNER_PATH, { cache: 'force-cache' });
+          if (res && res.ok) {
+            const blob = await res.blob();
+            const file = new File([blob], 'Satinder_Ghalyan_UPI_Scanner.jpg', { type: blob.type || 'image/jpeg' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ title: 'Payment Gentle Reminder', text, files: [file] });
+              return;
+            }
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      // Desktop / unsupported browser fallback: direct WhatsApp chat with full template + scanner URL
+      _okcOpenMsg(phoneRaw, text, 'wa');
+      toast('Message ready (Scanner link included — copied to clipboard too!)');
+    }
     function sendOkcCustomerReminder(channel) {
       const okc = getOkCreditData();
       const c = okc.customers.find(x => x.id === STATE.okcCustId);
       if (!c) return;
-      const book = getActiveOkcBook();
       const st = calcOkcCustStats(c.id, okc.txns);
       const upi = _okcActiveUpi();
-      const lines = [
-        `*${book.name}* — Payment Reminder`,
-        `Namaste *${c.name}* ji,`,
-        st.bal > 0
-          ? `Aapka pending balance *${money(st.bal)}* hai.`
-          : st.bal < 0
-            ? `Hamara payable balance *${money(Math.abs(st.bal))}* hai.`
-            : `Aapka account *Settled (₹0)* hai.`,
-        c.dueDate && st.bal > 0 ? `Due Date: *${dmy(c.dueDate)}*` : null,
-        upi && st.bal > 0 ? `UPI ID: ${upi}` : null,
-        `Dhanyavaad!`
-      ].filter(Boolean).join('\n');
-      _okcOpenMsg(c.phone, lines, channel || 'wa');
+      const text = buildPaymentReminderMsg(c.name, st.bal, upi);
+      sendPaymentReminderWithScanner(c.phone, text, channel || 'wa');
     }
     function shareOkcTxWhatsApp(txOverride) {
       const okc = getOkCreditData();
@@ -7862,16 +7903,32 @@
       const book = getActiveOkcBook();
       const st = calcOkcCustStats(c.id, okc.txns);
       const upi = _okcActiveUpi();
+      const ownerName = (STATE.settings && STATE.settings.ownerName) || OWNER_NAME_DEFAULT;
+      const ownerPhone = (STATE.settings && STATE.settings.ownerPhone) || OWNER_PHONE_DEFAULT;
       const lines = [
+        _timeGreeting(),
         `*${book.name}* — Khata Entry`,
-        `Name: *${c.name}*`,
+        `1. NAME : *${c.name.toUpperCase()}*`,
         `Date: ${dmy(t.date)} ${_okcFmtTime12(t.time) || ''}`,
         t.type === 'GAVE' ? `Entry: *Udhaar / Given ${money(t.amount)}*` : `Entry: *Payment Received ${money(t.amount)}*`,
         t.note ? `Note: ${t.note}` : null,
-        `Total Balance: *${money(Math.abs(st.bal))}* (${st.bal > 0 ? 'Pending' : st.bal < 0 ? 'Advance' : 'Settled'})`,
-        upi && st.bal > 0 ? `Pay via UPI: ${upi}` : null
-      ].filter(Boolean).join('\n');
-      _okcOpenMsg(c.phone, lines, 'wa');
+        `2. PENDING BALANCE : *${money(Math.abs(st.bal))}* (${st.bal > 0 ? 'Pending' : st.bal < 0 ? 'Advance' : 'Settled'})`,
+        st.bal > 0 ? `3. UPI ID : ${upi}` : null,
+        st.bal > 0 ? `4. SCANNER : ${_ownerScannerFullUrl()}` : null,
+        '',
+        'THANKS',
+        ownerName.toUpperCase(),
+        ownerPhone
+      ].filter(x => x !== null).join('\n');
+      if (st.bal > 0) sendPaymentReminderWithScanner(c.phone, lines, 'wa');
+      else _okcOpenMsg(c.phone, lines, 'wa');
+    }
+    function switchOkcQrTab(tab) {
+      const showScanner = tab !== 'dynamic';
+      $('okcQrTabScanner').classList.toggle('active', showScanner);
+      $('okcQrTabDynamic').classList.toggle('active', !showScanner);
+      $('okcScannerImg').classList.toggle('hidden', !showScanner);
+      $('okcQrBox').classList.toggle('hidden', showScanner);
     }
     async function openOkcQrModal() {
       const okc = getOkCreditData();
@@ -7882,17 +7939,13 @@
       const upi = _okcActiveUpi();
       const box = $('okcQrBox');
       box.innerHTML = '';
-      $('okcQrTitle').textContent = `${book.name} — ${c.name}`;
+      $('okcQrTitle').textContent = `${OWNER_NAME_DEFAULT} — ${c.name}`;
       $('okcQrAmt').textContent = st.bal > 0 ? money(st.bal) : 'Open Amount';
-      if (!upi) {
-        $('okcQrMeta').textContent = 'UPI ID set nahi hai — Settings me ya Khata Switcher me UPI ID add karein.';
-        $('okcQrModal').classList.remove('hidden');
-        return;
-      }
-      const amtPart = st.bal > 0 ? `&am=${num(st.bal).toFixed(2)}` : '';
-      const uri = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(book.name)}${amtPart}&cu=INR&tn=${encodeURIComponent('Khata ' + c.name)}`;
-      $('okcQrMeta').textContent = upi;
+      $('okcQrMeta').textContent = `UPI ID: ${upi}`;
+      switchOkcQrTab('scanner');
       $('okcQrModal').classList.remove('hidden');
+      const amtPart = st.bal > 0 ? `&am=${num(st.bal).toFixed(2)}` : '';
+      const uri = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(book.name || OWNER_NAME_DEFAULT)}${amtPart}&cu=INR&tn=${encodeURIComponent('Khata ' + c.name)}`;
       if (window.SarvQR && await SarvQR.ready()) SarvQR.draw(box, uri, 175);
       else box.innerHTML = `<div style="font-size:11px;color:#64748B;">QR unavailable offline</div>`;
     }
