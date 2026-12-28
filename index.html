@@ -2189,6 +2189,27 @@
     </div>
   </div>
 
+  <!-- Payment Reminder Card Preview Modal (Image + Scanner Ready to Share) -->
+  <div id="okcRemCardModal" class="modal hidden">
+    <div class="sheet">
+      <div class="sheet-hdr">
+        <h3><i class="fa-brands fa-whatsapp" style="color:#16A34A;"></i> SEND REMINDER + SCANNER</h3>
+        <button type="button" onclick="closeModal('okcRemCardModal')" class="ico-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sheet-body" style="align-items:center;gap:10px;">
+        <div id="okcRemCardStatus" style="font-size:11.5px;font-weight:800;color:var(--mut);text-align:center;">Reminder card with Scanner tayyar ho raha hai...</div>
+        <img id="okcRemCardPreview" alt="Payment Reminder Card" class="hidden" style="width:100%;max-width:340px;border-radius:16px;border:1.5px solid var(--line);box-shadow:var(--shadow);">
+        <div id="okcRemCardHint" style="font-size:11px;font-weight:700;color:var(--mut);text-align:center;line-height:1.4;"></div>
+      </div>
+      <div class="sheet-ftr" style="justify-content:center;">
+        <button type="button" onclick="copyRemCardImage()" class="btn sm"><i class="fa-regular fa-copy"></i> Copy Image</button>
+        <a id="okcRemCardDl" href="#" download="Payment_Reminder_Scanner.png" class="btn sm"><i class="fa-solid fa-download"></i> Save Image</a>
+        <button type="button" onclick="openRemCardTextChat()" class="btn sm"><i class="fa-brands fa-whatsapp" style="color:#16A34A;"></i> Text Chat</button>
+        <button type="button" id="okcRemCardShareBtn" onclick="shareRemCardNow()" class="btn grn"><i class="fa-brands fa-whatsapp"></i> Send Image to WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
   <div id="bgSyncPill" class="hidden" onclick="retryBgDocsSync()" style="position:fixed;bottom:76px;right:14px;z-index:94;background:#0F172A;color:#FFFFFF;border-radius:999px;padding:8px 14px;font-size:11.5px;font-weight:800;box-shadow:0 10px 26px rgba(15,23,42,0.28);display:flex;align-items:center;gap:7px;cursor:pointer;"></div>
   <div id="toast" class="toast hidden"></div>
 
@@ -4032,7 +4053,7 @@
         ...sp.expCredits.map(c => `Already Paid for ${c.category} (${dmy(c.expDate)}): -${money(c.amount)}`),
         `*Grand Total: ${money(sp.totalDue)} | Paid: ${money(sp.paidTotal)} | Balance: ${money(bal)}*`
       ].filter(x => x !== null).join('\n');
-      if (bal > 0) sendPaymentReminderWithScanner(b.tenantPhone, lines, 'wa');
+      if (bal > 0) sendPaymentReminderWithScanner(b.tenantPhone, lines, 'wa', { name: `Room ${b.roomNo} - ${b.tenantName || '-'}`, amount: bal, upi: STATE.settings.upiId || OWNER_UPI_DEFAULT });
       else _okcOpenMsg(b.tenantPhone, lines, 'wa_text');
     }
 
@@ -7824,11 +7845,13 @@
       const book = getActiveOkcBook();
       return (book && book.upiId) || (STATE.settings && STATE.settings.upiId) || OWNER_UPI_DEFAULT;
     }
-    function buildPaymentReminderMsg(partyName, pendingAmt, upiOverride) {
+    function buildPaymentReminderMsg(partyName, pendingAmt, upiOverride, forImageCaption) {
       const upi = upiOverride || _okcActiveUpi() || OWNER_UPI_DEFAULT;
-      const ownerName = (STATE.settings && STATE.settings.ownerName) || OWNER_NAME_DEFAULT;
-      const ownerPhone = (STATE.settings && STATE.settings.ownerPhone) || OWNER_PHONE_DEFAULT;
-      const scannerUrl = _ownerScannerFullUrl();
+      const ownerName = OWNER_NAME_DEFAULT;
+      const ownerPhone = OWNER_PHONE_DEFAULT;
+      const scannerLine = forImageCaption
+        ? '4. SCANNER : (Image attached above)'
+        : `4. SCANNER : ${_ownerScannerFullUrl()}`;
       return [
         _timeGreeting(),
         '',
@@ -7836,7 +7859,7 @@
         `1. NAME : ${String(partyName || '-').toUpperCase()}`,
         `2. PENDING BALANCE : ${money(Math.abs(num(pendingAmt)))}`,
         `3. UPI ID : ${upi}`,
-        `4. SCANNER : ${scannerUrl}`,
+        scannerLine,
         '',
         'PLEASE PAY AS EARLY AS POSSIBLE',
         '',
@@ -7858,32 +7881,197 @@
         : (waPh ? `whatsapp://send?phone=${waPh}&text=${encodeURIComponent(text)}` : `whatsapp://send?text=${encodeURIComponent(text)}`);
       window.open(url, '_blank', 'noopener');
     }
-    async function sendPaymentReminderWithScanner(phoneRaw, text, channel) {
+    let _remCardBlob = null;
+    let _remCardFile = null;
+    let _remCardText = '';
+    let _remCardCaption = '';
+    let _remCardPhone = '';
+    let _remCardObjUrl = null;
+
+    function _loadScannerImage() {
+      return new Promise(resolve => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => resolve(null);
+        im.src = OWNER_SCANNER_PATH;
+      });
+    }
+    async function _buildPaymentReminderCardBlob(partyName, pendingAmt, upiOverride) {
+      const upi = upiOverride || _okcActiveUpi() || OWNER_UPI_DEFAULT;
+      const amt = Math.abs(num(pendingAmt));
+      const greeting = _timeGreeting();
+      const W = 900, H = 1360;
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+
+      // White crisp card background
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, W, H);
+
+      // Outer border
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(18, 18, W - 36, H - 36);
+
+      // Top emerald header banner
+      const grad = ctx.createLinearGradient(0, 0, W, 185);
+      grad.addColorStop(0, '#047857');
+      grad.addColorStop(1, '#10B981');
+      ctx.fillStyle = grad;
+      ctx.fillRect(22, 22, W - 44, 168);
+
+      ctx.fillStyle = '#D1FAE5';
+      ctx.font = 'bold 28px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(greeting, W / 2, 78);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 42px Arial, sans-serif';
+      ctx.fillText('PAYMENT GENTLE REMINDER', W / 2, 138);
+
+      // Details box
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(54, 214, W - 108, 226);
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(54, 214, W - 108, 226);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 28px Arial, sans-serif';
+      const nm = String(partyName || '-').toUpperCase();
+      ctx.fillText(`1. NAME : ${nm.length > 26 ? nm.slice(0, 26) + '...' : nm}`, 82, 268);
+
+      ctx.fillStyle = '#DC2626';
+      ctx.font = 'bold 34px Arial, sans-serif';
+      ctx.fillText(`2. PENDING BALANCE : ${money(amt)}`, 82, 326);
+
+      ctx.fillStyle = '#047857';
+      ctx.font = 'bold 26px Arial, sans-serif';
+      ctx.fillText(`3. UPI ID : ${upi}`, 82, 380);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 25px Arial, sans-serif';
+      ctx.fillText('4. SCANNER : Scan below to pay via any UPI app', 82, 422);
+
+      // Embed ACTUAL uploaded SATINDER GHALYAN scanner image (cropped neatly to remove bottom black margin)
+      const scannerImg = await _loadScannerImage();
+      const boxX = 110, boxY = 462, boxW = W - 220, boxH = 665;
+      if (scannerImg) {
+        ctx.fillStyle = '#0B1215';
+        ctx.fillRect(boxX - 10, boxY - 10, boxW + 20, boxH + 20);
+        // Crop off the bottom ~20% blank black space of the screenshot so the QR appears huge & sharp
+        const sy = 0;
+        const sh = Math.round(scannerImg.naturalHeight * 0.80);
+        const sw = scannerImg.naturalWidth;
+        const sc = Math.min(boxW / sw, boxH / sh);
+        const dw = sw * sc, dh = sh * sc;
+        ctx.drawImage(scannerImg, 0, sy, sw, sh, boxX + (boxW - dw) / 2, boxY + (boxH - dh) / 2, dw, dh);
+      } else if (window.SarvQR && await SarvQR.ready()) {
+        // Fallback live QR if scanner file not uploaded yet
+        const tmp = document.createElement('div');
+        const uri = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(OWNER_NAME_DEFAULT)}&am=${amt.toFixed(2)}&cu=INR`;
+        SarvQR.draw(tmp, uri, 520);
+        const qrCanvas = tmp.querySelector('canvas');
+        if (qrCanvas) ctx.drawImage(qrCanvas, (W - 520) / 2, boxY + 60, 520, 520);
+      }
+
+      // Bottom footer signature
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 28px Arial, sans-serif';
+      ctx.fillText('PLEASE PAY AS EARLY AS POSSIBLE', W / 2, 1188);
+
+      ctx.fillStyle = '#64748B';
+      ctx.font = 'bold 24px Arial, sans-serif';
+      ctx.fillText('THANKS', W / 2, 1236);
+
+      ctx.fillStyle = '#047857';
+      ctx.font = 'bold 34px Arial, sans-serif';
+      ctx.fillText(OWNER_NAME_DEFAULT, W / 2, 1278);
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 29px Arial, sans-serif';
+      ctx.fillText(OWNER_PHONE_DEFAULT, W / 2, 1316);
+
+      return new Promise(resolve => c.toBlob(b => resolve(b), 'image/png'));
+    }
+    async function sendPaymentReminderWithScanner(phoneRaw, text, channel, meta) {
       if (channel === 'sms' || channel === 'wa_text') {
         _okcOpenMsg(phoneRaw, text, channel === 'sms' ? 'sms' : 'wa');
         return;
       }
-      // Copy reminder text as safety backup (in case an older WhatsApp build drops text with image)
-      try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text); } catch (e) {}
-      // Try Web Share API with actual scanner image file + message together!
-      try {
-        if (navigator.share && navigator.canShare) {
-          const res = await fetch(OWNER_SCANNER_PATH, { cache: 'force-cache' });
-          if (res && res.ok) {
-            const blob = await res.blob();
-            const file = new File([blob], 'Satinder_Ghalyan_UPI_Scanner.jpg', { type: blob.type || 'image/jpeg' });
-            if (navigator.canShare({ files: [file] })) {
-              await navigator.share({ title: 'Payment Gentle Reminder', text, files: [file] });
-              return;
-            }
-          }
-        }
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
+      _remCardPhone = phoneRaw || '';
+      _remCardText = text || '';
+      const nm = (meta && meta.name) || 'CUSTOMER';
+      const amt = meta && meta.amount != null ? meta.amount : 0;
+      const upi = (meta && meta.upi) || _okcActiveUpi();
+      _remCardCaption = buildPaymentReminderMsg(nm, amt, upi, true);
+
+      $('okcRemCardStatus').textContent = 'Scanner Reminder Card ban raha hai...';
+      $('okcRemCardPreview').classList.add('hidden');
+      $('okcRemCardShareBtn').disabled = true;
+      $('okcRemCardModal').classList.remove('hidden');
+
+      const blob = await _buildPaymentReminderCardBlob(nm, amt, upi);
+      if (!blob) {
+        closeModal('okcRemCardModal');
+        _okcOpenMsg(phoneRaw, text, 'wa');
+        return;
       }
-      // Desktop / unsupported browser fallback: direct WhatsApp chat with full template + scanner URL
-      _okcOpenMsg(phoneRaw, text, 'wa');
-      toast('Message ready (Scanner link included — copied to clipboard too!)');
+      _remCardBlob = blob;
+      const safeName = String(nm).replace(/[^a-z0-9]+/gi, '_').slice(0, 28) || 'Customer';
+      const fileName = `Reminder_${safeName}.png`;
+      _remCardFile = new File([blob], fileName, { type: 'image/png' });
+      if (_remCardObjUrl) { try { URL.revokeObjectURL(_remCardObjUrl); } catch (e) {} }
+      _remCardObjUrl = URL.createObjectURL(blob);
+      $('okcRemCardPreview').src = _remCardObjUrl;
+      $('okcRemCardPreview').classList.remove('hidden');
+      $('okcRemCardDl').href = _remCardObjUrl;
+      $('okcRemCardDl').download = fileName;
+      $('okcRemCardShareBtn').disabled = false;
+
+      const canShareFiles = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [_remCardFile] }));
+      $('okcRemCardStatus').textContent = canShareFiles
+        ? 'Ready! Neeche "Send Image to WhatsApp" dabayein — Scanner Image + Details seedha WhatsApp me jayenge.'
+        : 'Ready! Desktop par "Copy Image" dabakar WhatsApp chat me Ctrl+V paste karein (ya Save Image bhejein).';
+      $('okcRemCardHint').textContent = canShareFiles
+        ? 'Mobile share sheet khulegi -> WhatsApp select karein -> Customer ko send karein!'
+        : 'Browser policy ki wajah se desktop WhatsApp link directly image attach nahi kar sakta — 1 click me image copy karke paste karein!';
+    }
+    async function shareRemCardNow() {
+      // Call navigator.share() IMMEDIATELY as first action to preserve user gesture token on Android!
+      if (_remCardFile && navigator.share && navigator.canShare && navigator.canShare({ files: [_remCardFile] })) {
+        try {
+          await navigator.share({
+            title: 'Payment Gentle Reminder',
+            text: _remCardCaption,
+            files: [_remCardFile]
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      // Desktop fallback: copy actual image to clipboard AND open WhatsApp chat
+      await copyRemCardImage(true);
+      _okcOpenMsg(_remCardPhone, _remCardCaption, 'wa');
+      toast('Image copied! WhatsApp chat me Ctrl+V dabake Scanner Image bhej dein!');
+    }
+    async function copyRemCardImage(silent) {
+      if (!_remCardBlob) return;
+      try {
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': _remCardBlob })]);
+          if (!silent) toast('Reminder Card image copied! WhatsApp me Ctrl+V paste karein.');
+          return;
+        }
+      } catch (e) {}
+      if (!silent) toast('Copy supported nahi — "Save Image" button use karein.', true);
+    }
+    function openRemCardTextChat() {
+      _okcOpenMsg(_remCardPhone, _remCardText, 'wa');
     }
     function sendOkcCustomerReminder(channel) {
       const okc = getOkCreditData();
@@ -7892,7 +8080,7 @@
       const st = calcOkcCustStats(c.id, okc.txns);
       const upi = _okcActiveUpi();
       const text = buildPaymentReminderMsg(c.name, st.bal, upi);
-      sendPaymentReminderWithScanner(c.phone, text, channel || 'wa');
+      sendPaymentReminderWithScanner(c.phone, text, channel || 'wa', { name: c.name, amount: st.bal, upi });
     }
     function shareOkcTxWhatsApp(txOverride) {
       const okc = getOkCreditData();
@@ -7903,8 +8091,8 @@
       const book = getActiveOkcBook();
       const st = calcOkcCustStats(c.id, okc.txns);
       const upi = _okcActiveUpi();
-      const ownerName = (STATE.settings && STATE.settings.ownerName) || OWNER_NAME_DEFAULT;
-      const ownerPhone = (STATE.settings && STATE.settings.ownerPhone) || OWNER_PHONE_DEFAULT;
+      const ownerName = OWNER_NAME_DEFAULT;
+      const ownerPhone = OWNER_PHONE_DEFAULT;
       const lines = [
         _timeGreeting(),
         `*${book.name}* — Khata Entry`,
@@ -7920,7 +8108,7 @@
         ownerName.toUpperCase(),
         ownerPhone
       ].filter(x => x !== null).join('\n');
-      if (st.bal > 0) sendPaymentReminderWithScanner(c.phone, lines, 'wa');
+      if (st.bal > 0) sendPaymentReminderWithScanner(c.phone, lines, 'wa', { name: c.name, amount: st.bal, upi });
       else _okcOpenMsg(c.phone, lines, 'wa');
     }
     function switchOkcQrTab(tab) {
