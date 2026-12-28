@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anita-rent-pwa-v35';
+const CACHE_NAME = 'anita-rent-pwa-v39';
 
 const APP_SHELL = [
   './',
@@ -8,6 +8,10 @@ const APP_SHELL = [
   './date-dmy.js',
   './caps-input.js?v=20261202a',
   './sarv-qr.js?v=20261123a',
+  './app-docs.js?v=20261228a',
+  './app-okcredit.js?v=20261228a',
+  './app-scanner.js?v=20261228a',
+  './app-staff-vault.js?v=20261228a',
   './manifest.json?v=anita2',
   './icons/icon-192.png?v=anita2',
   './icons/icon-512.png?v=anita2',
@@ -18,6 +22,9 @@ const APP_SHELL = [
   './icons/logo-docs-vault.png?v=docs1',
   './icons/logo-ok-credit.png?v=okc1',
   './icons/upi-scanner-satinder.jpg?v=upi1',
+  './icons/logo-staff-salary.png?v=stf1',
+  './icons/logo-vault-safe.png?v=vlt1',
+  './icons/logo-cam-scanner.png?v=scan1',
   './icons/screenshot-mobile.png?v=anita2',
   './icons/screenshot-wide.png?v=anita2'
 ];
