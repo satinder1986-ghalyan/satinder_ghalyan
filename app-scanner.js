@@ -1,6 +1,8 @@
 /* ── SIXTH APP: CAMSCANNER PRO CLONE (MULTI-PAGE PDF SCANNER) ───────── */
-let _scanPages = []; // [{ id, raw, dataUrl, filter, rot }]
+let _scanPages = []; // [{ id, raw, dataUrl, filter, rot, bright, contrast }]
 let _scanGlobalFilter = 'magic';
+let _scanBright = 100;
+let _scanContrast = 100;
 
 function getScanHistory() {
   const arr = STATE.settings && STATE.settings.extra && STATE.settings.extra.scanHistory;
@@ -34,6 +36,10 @@ function renderScannerApp() {
 
   if (hasPages) {
     $('scanPageCount').textContent = `${_scanPages.length} Page${_scanPages.length === 1 ? '' : 's'}`;
+    if ($('scanBrightSlider')) $('scanBrightSlider').value = String(_scanBright);
+    if ($('scanContrastSlider')) $('scanContrastSlider').value = String(_scanContrast);
+    if ($('scanBrightVal')) $('scanBrightVal').textContent = _scanBright + '%';
+    if ($('scanContrastVal')) $('scanContrastVal').textContent = _scanContrast + '%';
     document.querySelectorAll('#scanFilterPills .pill').forEach(p => {
       p.classList.toggle('active', p.dataset.sf === _scanGlobalFilter);
     });
@@ -47,8 +53,8 @@ function renderScannerApp() {
           <img src="${esc(pg.dataUrl)}" alt="Page ${idx + 1}" style="width:100%;height:100%;object-fit:contain;">
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">
+          <button type="button" onclick="cropScanPage('${esc(pg.id)}')" class="btn pri sm" title="Crop, Brightness & Contrast"><i class="fa-solid fa-crop"></i> Crop / Edit</button>
           <button type="button" onclick="rotateScanPage('${esc(pg.id)}', 90)" class="btn sm" title="Rotate 90°"><i class="fa-solid fa-rotate-right"></i></button>
-          <button type="button" onclick="cropScanPage('${esc(pg.id)}')" class="btn pri sm" title="Crop / Adjust"><i class="fa-solid fa-crop"></i></button>
           ${idx > 0 ? `<button type="button" onclick="moveScanPage('${esc(pg.id)}', -1)" class="btn sm" title="Move Left"><i class="fa-solid fa-arrow-left"></i></button>` : ''}
           ${idx < _scanPages.length - 1 ? `<button type="button" onclick="moveScanPage('${esc(pg.id)}', 1)" class="btn sm" title="Move Right"><i class="fa-solid fa-arrow-right"></i></button>` : ''}
           <button type="button" onclick="deleteScanPage('${esc(pg.id)}')" class="btn red sm" title="Delete Page"><i class="fa-solid fa-trash"></i></button>
@@ -59,11 +65,13 @@ function renderScannerApp() {
   if (typeof paintLauncherStats === 'function') paintLauncherStats();
 }
 
-function _applyScanFilterToDataUrl(src, filterName, rotDeg) {
+function _applyScanFilterToDataUrl(src, filterName, rotDeg, brightPct, contrastPct) {
   return new Promise(resolve => {
     const im = new Image();
     im.onload = () => {
       const rot = ((rotDeg || 0) % 360 + 360) % 360;
+      const bMul = (typeof brightPct === 'number' ? brightPct : 100) / 100;
+      const cMul = (typeof contrastPct === 'number' ? contrastPct : 100) / 100;
       const maxDim = 1800;
       const sc = Math.min(1, maxDim / Math.max(im.naturalWidth || im.width, im.naturalHeight || im.height));
       const sw = Math.round((im.naturalWidth || im.width) * sc);
@@ -75,11 +83,11 @@ function _applyScanFilterToDataUrl(src, filterName, rotDeg) {
       ctx.save();
       ctx.translate(c.width / 2, c.height / 2);
       ctx.rotate(rot * Math.PI / 180);
-      if (filterName === 'magic') ctx.filter = 'contrast(1.32) brightness(1.08) saturate(1.18)';
-      else if (filterName === 'bw') ctx.filter = 'grayscale(1) contrast(2.2) brightness(1.12)';
-      else if (filterName === 'gray') ctx.filter = 'grayscale(1) contrast(1.22) brightness(1.06)';
-      else if (filterName === 'bright') ctx.filter = 'brightness(1.22) contrast(1.12)';
-      else ctx.filter = 'none';
+      if (filterName === 'magic') ctx.filter = `contrast(${(1.32 * cMul).toFixed(2)}) brightness(${(1.08 * bMul).toFixed(2)}) saturate(1.18)`;
+      else if (filterName === 'bw') ctx.filter = `grayscale(1) contrast(${(2.1 * cMul).toFixed(2)}) brightness(${(1.12 * bMul).toFixed(2)})`;
+      else if (filterName === 'gray') ctx.filter = `grayscale(1) contrast(${(1.22 * cMul).toFixed(2)}) brightness(${(1.06 * bMul).toFixed(2)})`;
+      else if (filterName === 'bright') ctx.filter = `brightness(${(1.22 * bMul).toFixed(2)}) contrast(${(1.12 * cMul).toFixed(2)})`;
+      else ctx.filter = `brightness(${bMul.toFixed(2)}) contrast(${cMul.toFixed(2)})`;
       ctx.drawImage(im, -sw / 2, -sh / 2, sw, sh);
       ctx.restore();
 
@@ -107,7 +115,7 @@ async function addScanFiles(input) {
   const files = Array.from(input.files || []);
   input.value = '';
   if (!files.length) return;
-  toast(`Scanning ${files.length} page${files.length > 1 ? 's' : ''}...`);
+  const addedIds = [];
   for (const f of files) {
     const raw = await new Promise(res => {
       const rd = new FileReader();
@@ -116,25 +124,64 @@ async function addScanFiles(input) {
       rd.readAsDataURL(f);
     });
     if (!raw) continue;
-    const processed = await _applyScanFilterToDataUrl(raw, _scanGlobalFilter, 0);
+    const id = 'sc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    const processed = await _applyScanFilterToDataUrl(raw, _scanGlobalFilter, 0, _scanBright, _scanContrast);
     _scanPages.push({
-      id: 'sc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      id,
       raw,
       dataUrl: processed,
       filter: _scanGlobalFilter,
-      rot: 0
+      rot: 0,
+      bright: _scanBright,
+      contrast: _scanContrast
     });
+    addedIds.push(id);
   }
   renderScannerApp();
+  // When scanning 1 photo (Camera), open Crop + Brightness + Contrast editor immediately!
+  if (addedIds.length === 1 && typeof editExistingDataUrl === 'function') {
+    cropScanPage(addedIds[0]);
+  }
 }
 
 async function setScanFilterAll(filterName) {
   _scanGlobalFilter = filterName || 'magic';
   if (!_scanPages.length) { renderScannerApp(); return; }
-  toast(`Applying "${_scanGlobalFilter.toUpperCase()}" filter...`);
   for (const pg of _scanPages) {
     pg.filter = _scanGlobalFilter;
-    pg.dataUrl = await _applyScanFilterToDataUrl(pg.raw, pg.filter, pg.rot);
+    pg.bright = _scanBright;
+    pg.contrast = _scanContrast;
+    pg.dataUrl = await _applyScanFilterToDataUrl(pg.raw, pg.filter, pg.rot, pg.bright, pg.contrast);
+  }
+  renderScannerApp();
+}
+
+let _scanAdjTimer = null;
+function onScanAdjustInput() {
+  _scanBright = parseInt($('scanBrightSlider').value, 10) || 100;
+  _scanContrast = parseInt($('scanContrastSlider').value, 10) || 100;
+  if ($('scanBrightVal')) $('scanBrightVal').textContent = _scanBright + '%';
+  if ($('scanContrastVal')) $('scanContrastVal').textContent = _scanContrast + '%';
+  clearTimeout(_scanAdjTimer);
+  _scanAdjTimer = setTimeout(async () => {
+    for (const pg of _scanPages) {
+      pg.bright = _scanBright;
+      pg.contrast = _scanContrast;
+      pg.dataUrl = await _applyScanFilterToDataUrl(pg.raw, pg.filter, pg.rot, pg.bright, pg.contrast);
+    }
+    renderScannerApp();
+  }, 160);
+}
+
+async function resetScanAdjust() {
+  _scanBright = 100;
+  _scanContrast = 100;
+  if ($('scanBrightSlider')) $('scanBrightSlider').value = '100';
+  if ($('scanContrastSlider')) $('scanContrastSlider').value = '100';
+  for (const pg of _scanPages) {
+    pg.bright = 100;
+    pg.contrast = 100;
+    pg.dataUrl = await _applyScanFilterToDataUrl(pg.raw, pg.filter, pg.rot, 100, 100);
   }
   renderScannerApp();
 }
@@ -143,19 +190,24 @@ async function rotateScanPage(id, delta) {
   const pg = _scanPages.find(x => x.id === id);
   if (!pg) return;
   pg.rot = ((pg.rot || 0) + (delta || 90)) % 360;
-  pg.dataUrl = await _applyScanFilterToDataUrl(pg.raw, pg.filter, pg.rot);
+  pg.dataUrl = await _applyScanFilterToDataUrl(pg.raw, pg.filter, pg.rot, pg.bright, pg.contrast);
   renderScannerApp();
 }
 
 function cropScanPage(id) {
   const pg = _scanPages.find(x => x.id === id);
   if (!pg) return;
-  if (typeof openPhotoEditor === 'function') {
-    openPhotoEditor(pg.dataUrl, async edited => {
+  // Open our full Crop + Rotate + Brightness + Contrast editor (#photoEditorModal)!
+  if (typeof editExistingDataUrl === 'function') {
+    editExistingDataUrl(pg.raw, async edited => {
       pg.raw = edited;
       pg.rot = 0;
-      pg.dataUrl = await _applyScanFilterToDataUrl(edited, pg.filter, 0);
+      pg.filter = 'custom';
+      pg.bright = 100;
+      pg.contrast = 100;
+      pg.dataUrl = edited;
       renderScannerApp();
+      toast('Crop, Brightness & Contrast saved! Ab PDF Save karein.');
     });
   } else {
     toast('Photo editor unavailable', true);

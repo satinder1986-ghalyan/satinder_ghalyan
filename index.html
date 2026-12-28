@@ -611,7 +611,16 @@
         </div>
       </div>
     </div>
-    <div style="max-width:960px;margin:0 auto;padding:24px 16px 40px;display:flex;flex-direction:column;gap:20px;">
+    <div style="max-width:960px;margin:0 auto;padding:24px 16px 40px;display:flex;flex-direction:column;gap:16px;">
+      <!-- GLOBAL SEARCH ACROSS ALL APPS -->
+      <div style="position:relative;">
+        <div style="display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:4px 12px;box-shadow:var(--shadow);">
+          <i class="fa-solid fa-magnifying-glass" style="color:var(--blue);font-size:15px;"></i>
+          <input type="search" id="alGlobalSearch" oninput="renderLauncherGlobalSearch()" placeholder="Search rooms, tenants, docs, OK Credit, deals, staff, scans..." style="flex:1;border:0;background:transparent;outline:none;font-size:13.5px;font-weight:700;color:var(--ink);padding:8px 2px;">
+          <button type="button" id="alSearchClear" onclick="clearLauncherGlobalSearch()" class="btn sm hidden" style="padding:4px 8px;"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="alSearchResults" class="card hidden" style="margin-top:8px;padding:10px;display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;"></div>
+      </div>
       <div id="alAlertStrip" class="hidden"></div>
       <div class="launcher-grid">
         <button type="button" onclick="openGodownApp()" class="app-tile">
@@ -1018,6 +1027,20 @@
           <button type="button" data-sf="gray" onclick="setScanFilterAll('gray')" class="pill">Grayscale</button>
           <button type="button" data-sf="bright" onclick="setScanFilterAll('bright')" class="pill">Bright</button>
           <button type="button" data-sf="orig" onclick="setScanFilterAll('orig')" class="pill">Original</button>
+        </div>
+        <div class="g2" style="background:var(--bg2);padding:9px 11px;border-radius:12px;border:1px solid var(--line);align-items:center;">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;"><span><i class="fa-solid fa-sun" style="color:#D97706;"></i> Brightness</span><span id="scanBrightVal">100%</span></div>
+            <input id="scanBrightSlider" type="range" min="50" max="180" value="100" oninput="onScanAdjustInput()" style="width:100%;">
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;"><span><i class="fa-solid fa-circle-half-stroke" style="color:#0D9488;"></i> Contrast</span><span id="scanContrastVal">100%</span></div>
+            <input id="scanContrastSlider" type="range" min="50" max="220" value="100" oninput="onScanAdjustInput()" style="width:100%;">
+          </div>
+          <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:11px;color:var(--mut);font-weight:700;">Har page par alag Crop + Brightness + Contrast ke liye card par <b>Crop / Edit</b> dabayein!</span>
+            <button type="button" onclick="resetScanAdjust()" class="btn sm" style="padding:4px 10px;">Reset 100%</button>
+          </div>
         </div>
       </div>
 
@@ -5207,7 +5230,7 @@
   </script>
   <script src="app-docs.js?v=20261228a"></script>
   <script src="app-okcredit.js?v=20261228a"></script>
-  <script src="app-scanner.js?v=20261228a"></script>
-  <script src="app-staff-vault.js?v=20261228a"></script>
+  <script src="app-scanner.js?v=20261228b"></script>
+  <script src="app-staff-vault.js?v=20261228b"></script>
 </body>
 </html>

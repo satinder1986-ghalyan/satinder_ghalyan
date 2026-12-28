@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anita-rent-pwa-v39';
+const CACHE_NAME = 'anita-rent-pwa-v41';
 
 const APP_SHELL = [
   './',
@@ -10,8 +10,8 @@ const APP_SHELL = [
   './sarv-qr.js?v=20261123a',
   './app-docs.js?v=20261228a',
   './app-okcredit.js?v=20261228a',
-  './app-scanner.js?v=20261228a',
-  './app-staff-vault.js?v=20261228a',
+  './app-scanner.js?v=20261228b',
+  './app-staff-vault.js?v=20261228b',
   './manifest.json?v=anita2',
   './icons/icon-192.png?v=anita2',
   './icons/icon-512.png?v=anita2',

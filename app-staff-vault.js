@@ -619,6 +619,190 @@ function exportVaultEncryptedJson() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'SAFE_VAULT_ENCRYPTED_BACKUP.json'; a.click();
 }
 
+/* ── GLOBAL SEARCH ACROSS ALL APPS (APP MENU) ──────────────────────── */
+function clearLauncherGlobalSearch() {
+  if ($('alGlobalSearch')) $('alGlobalSearch').value = '';
+  if ($('alSearchClear')) $('alSearchClear').classList.add('hidden');
+  if ($('alSearchResults')) { $('alSearchResults').classList.add('hidden'); $('alSearchResults').innerHTML = ''; }
+}
+function renderLauncherGlobalSearch() {
+  const q = ($('alGlobalSearch') ? $('alGlobalSearch').value : '').trim().toLowerCase();
+  const box = $('alSearchResults'), clr = $('alSearchClear');
+  if (!box) return;
+  if (clr) clr.classList.toggle('hidden', !q);
+  if (!q) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+
+  const hits = [];
+  // 1) Rent Manager Rooms & Tenants
+  (STATE.rooms || []).forEach(r => {
+    if ([r.roomNo, r.tenantName, r.tenantPhone, r.floor].join(' ').toLowerCase().includes(q)) {
+      hits.push({
+        badge: 'Rent', cls: 'b-part', icon: 'fa-building',
+        title: `Room ${r.roomNo}${r.tenantName ? ' — ' + r.tenantName : ' (Vacant)'}`,
+        sub: r.tenantPhone || (r.floor ? 'Floor: ' + r.floor : 'Tap to open Ledger'),
+        act: `clearLauncherGlobalSearch();openGodownApp();STATE.ledgerRoomId='${esc(r.id)}';switchTab('ledger')`
+      });
+    }
+  });
+  // 2) Family Members, Documents & Appliances
+  if (typeof getFamilyDocsData === 'function') {
+    const fd = getFamilyDocsData();
+    const memMap = {};
+    (fd.members || []).forEach(m => {
+      memMap[m.id] = m;
+      if ([m.name, m.email].join(' ').toLowerCase().includes(q)) {
+        hits.push({
+          badge: 'Family', cls: 'b-paid', icon: 'fa-user',
+          title: m.name,
+          sub: m.email || 'Family Member Documents',
+          act: `clearLauncherGlobalSearch();openDocsApp();STATE.docsTab='family';STATE.activeFamMemberId='${esc(m.id)}';renderDocsApp()`
+        });
+      }
+    });
+    (fd.docs || []).forEach(d => {
+      const m = memMap[d.memberId];
+      if ([d.docName, d.docNo, d.notes, m ? m.name : ''].join(' ').toLowerCase().includes(q)) {
+        hits.push({
+          badge: 'Doc', cls: 'b-due', icon: 'fa-id-card',
+          title: `${d.docName}${m ? ' — ' + m.name : ''}`,
+          sub: d.docNo ? `No: ${d.docNo}` : (d.expiryDate ? `Expiry: ${dmy(d.expiryDate)}` : 'Saved Document'),
+          act: `clearLauncherGlobalSearch();openDocsApp();STATE.docsTab='family';STATE.activeFamMemberId='${esc(d.memberId)}';renderDocsApp()`
+        });
+      }
+    });
+    (fd.appliances || []).forEach(a => {
+      if ([a.name, a.brand, a.serialNo, a.shop, a.notes].join(' ').toLowerCase().includes(q)) {
+        hits.push({
+          badge: 'Appliance', cls: 'b-part', icon: 'fa-plug',
+          title: `${a.name}${a.brand ? ' (' + a.brand + ')' : ''}`,
+          sub: a.warrantyDate ? `Warranty: ${dmy(a.warrantyDate)}` : (a.shop || 'Home Appliance Bill'),
+          act: `clearLauncherGlobalSearch();openDocsApp();switchDocsTab('appliances');if($('docsSearch')){$('docsSearch').value='${esc(a.name)}';renderDocsApp();}`
+        });
+      }
+    });
+  }
+  // 3) OK Credit Customers / Suppliers & Property/Gaadi Deals
+  if (typeof getOkCreditData === 'function') {
+    const okc = getOkCreditData();
+    (okc.customers || []).forEach(c => {
+      if ([c.name, c.phone, c.address, c.email].join(' ').toLowerCase().includes(q)) {
+        const st = typeof calcOkcCustStats === 'function' ? calcOkcCustStats(c.id, okc.txns) : { bal: 0 };
+        hits.push({
+          badge: 'OK Credit', cls: 'b-paid', icon: 'fa-book-open',
+          title: c.name,
+          sub: `${c.phone || 'No phone'} · ${st.bal > 0 ? 'Get ' + money(st.bal) : st.bal < 0 ? 'Give ' + money(Math.abs(st.bal)) : 'Settled'}`,
+          act: `clearLauncherGlobalSearch();openOkCreditApp();STATE.okcBookId='${esc(c.bookId || okc.activeBookId)}';STATE.okcTab='khata';STATE.okcCustId='${esc(c.id)}';renderOkCreditApp()`
+        });
+      }
+    });
+    (okc.deals || []).forEach(d => {
+      if ([d.title, d.sellerName, d.sellerPhone, d.refNo, d.notes, d.category].join(' ').toLowerCase().includes(q)) {
+        const s = typeof calcOkcDealStats === 'function' ? calcOkcDealStats(d) : { remaining: 0, pct: 0 };
+        hits.push({
+          badge: 'Deal', cls: 'b-over', icon: 'fa-car-side',
+          title: d.title,
+          sub: `${d.sellerName || 'Seller'} · Paid ${s.pct}% · Baki ${money(s.remaining)}`,
+          act: `clearLauncherGlobalSearch();openOkCreditApp();STATE.okcTab='deals';STATE.okcDealId='${esc(d.id)}';renderOkCreditApp()`
+        });
+      }
+    });
+  }
+  // 4) Staff & Salary
+  if (typeof getStaffData === 'function') {
+    (getStaffData().staff || []).forEach(s => {
+      if ([s.name, s.phone, s.role].join(' ').toLowerCase().includes(q)) {
+        hits.push({
+          badge: 'Staff', cls: 'b-due', icon: 'fa-users',
+          title: s.name,
+          sub: `${s.role || 'Staff'}${s.phone ? ' · ' + s.phone : ''}`,
+          act: `clearLauncherGlobalSearch();openStaffApp()`
+        });
+      }
+    });
+  }
+  // 5) CamScanner Saved History
+  if (typeof getScanHistory === 'function') {
+    getScanHistory().forEach(h => {
+      if (String(h.title || '').toLowerCase().includes(q)) {
+        hits.push({
+          badge: 'Scan', cls: 'b-part', icon: 'fa-file-pdf',
+          title: h.title,
+          sub: `${h.pages} page${h.pages === 1 ? '' : 's'} · ${dmy(h.date)}`,
+          act: `clearLauncherGlobalSearch();openScannerApp()`
+        });
+      }
+    });
+  }
+
+  box.classList.remove('hidden');
+  if (!hits.length) {
+    box.innerHTML = `<div style="text-align:center;padding:12px;font-size:12px;color:var(--mut);font-weight:700;">"${esc(q)}" ke liye koi result nahi mila.</div>`;
+    return;
+  }
+  box.innerHTML = hits.slice(0, 25).map(h => `
+    <div onclick="${h.act}" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);cursor:pointer;">
+      <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+        <i class="fa-solid ${h.icon}" style="color:var(--blue);font-size:14px;flex-shrink:0;"></i>
+        <div style="min-width:0;">
+          <div style="font-size:13px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(h.title)}</div>
+          <div style="font-size:11px;color:var(--mut);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(h.sub)}</div>
+        </div>
+      </div>
+      <span class="badge ${h.cls}" style="flex-shrink:0;">${esc(h.badge)}</span>
+    </div>`).join('');
+}
+
+/* ── ANDROID BACK BUTTON NAVIGATION GUARD (popstate) ───────────────── */
+let _backGuardActive = false;
+function _armBackGuard() {
+  if (_backGuardActive) return;
+  try {
+    history.pushState({ agNav: 'inApp' }, '');
+    _backGuardActive = true;
+  } catch (e) {}
+}
+function handleAndroidBack() {
+  // 1) Close top-most open modal first
+  const openModals = Array.from(document.querySelectorAll('.modal:not(.hidden)'));
+  if (openModals.length) {
+    openModals[openModals.length - 1].classList.add('hidden');
+    return true;
+  }
+  // 2) Inside OK Credit detail sub-views -> step back to list
+  if (STATE.ownerApp === 'okc') {
+    if (STATE.okcDealId) { STATE.okcDealId = null; renderOkCreditApp(); return true; }
+    if (STATE.okcCustId) { STATE.okcCustId = null; renderOkCreditApp(); return true; }
+  }
+  // 3) Inside Family Docs member detail -> step back to Members grid
+  if (STATE.ownerApp === 'docs' && STATE.activeFamMemberId) {
+    STATE.activeFamMemberId = null;
+    renderDocsApp();
+    return true;
+  }
+  // 4) Inside any sub-app -> lock Safe Vault & return to App Menu
+  if (['godown', 'docs', 'okc', 'staff', 'vault', 'scan'].includes(STATE.ownerApp)) {
+    if (STATE.ownerApp === 'vault' && typeof lockSafeVault === 'function') lockSafeVault();
+    openAppLauncher();
+    return true;
+  }
+  // 5) Inside App Menu with active search -> clear search
+  if (STATE.ownerApp === 'launcher' && $('alGlobalSearch') && $('alGlobalSearch').value) {
+    clearLauncherGlobalSearch();
+    return true;
+  }
+  return false;
+}
+window.addEventListener('popstate', () => {
+  _backGuardActive = false;
+  if (document.body.classList.contains('locked')) return;
+  const handled = handleAndroidBack();
+  if (handled) _armBackGuard();
+});
+// Arm guard whenever user interacts inside unlocked app
+document.addEventListener('click', () => {
+  if (!document.body.classList.contains('locked') && STATE.ownerApp) _armBackGuard();
+}, { passive: true });
+
 /* ── PWA: SERVICE WORKER + INSTALL PROMPT ──────────────────────────── */
 let deferredInstallPrompt = null;
 function setInstallButtonsVisible(show) {
