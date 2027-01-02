@@ -1440,8 +1440,8 @@
       $('ppTenantLine').innerHTML = `${esc(r.tenantName || 'TENANT')}${r.tenantPhone ? ' · <span style="color:var(--blue);">' + esc(r.tenantPhone) + '</span>' : ''}`;
       $('ppElecPending').textContent = money(pSplit.prevElec);
       $('ppRentPending').textContent = money(pSplit.prevRent);
-      $('ppPayElec').value = pSplit.prevElec > 0 ? Math.round(pSplit.prevElec) : 0;
-      $('ppPayRent').value = pSplit.prevRent > 0 ? Math.round(pSplit.prevRent) : 0;
+      $('ppPayElec').value = '';
+      $('ppPayRent').value = '';
       $('ppDate').value = localToday();
       $('ppMode').value = 'CASH';
       $('ppNote').value = '';
@@ -1450,9 +1450,9 @@
 
       const hist = getPrevPayments(r.id).slice().reverse();
       $('ppHistory').innerHTML = hist.length
-        ? hist.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:10px;font-size:12px;">
-            <span><b>${money(p.amount)}</b> <span style="color:var(--mut);">[Bijli: ${money(p.elecAmount)} + Rent: ${money(p.rentAmount)}]</span> · ${esc(p.mode)} · <b>${esc(dmy(p.date))}</b>${p.note ? ' · ' + esc(p.note) : ''}</span>
-            <button type="button" onclick="deletePrevPayment('${esc(p.id)}')" class="btn red sm" style="padding:3px 7px;">×</button>
+        ? hist.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;font-size:12px;background:var(--bg2);">
+            <span style="min-width:0;"><b>${money(p.amount)}</b> <span style="color:var(--mut);">[Bijli: ${money(p.elecAmount)} + Rent: ${money(p.rentAmount)}]</span><br><span style="color:var(--mut);font-size:11px;">${esc(p.mode)} · <b>${esc(dmy(p.date))}</b>${p.note ? ' · ' + esc(p.note) : ''}</span></span>
+            <button type="button" onclick="deletePrevPayment('${esc(p.id)}')" class="btn red sm" style="white-space:nowrap;flex-shrink:0;" title="Delete this payment"><i class="fa-solid fa-trash"></i> Delete</button>
           </div>`).join('')
         : `<div style="font-size:12px;color:var(--mut);">Abhi koi previous payment jama nahi hui hai.</div>`;
 
